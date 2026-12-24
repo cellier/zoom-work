@@ -514,9 +514,23 @@
     return s;
   }
 
+  let f7ShowcaseCache = null;
   function fileContent(file) {
     const defaults = {};
     if (seedBody[file.id]) defaults.body = seedBody[file.id];
+    if (file.id === 'f7' && (!file.content || !file.content.html) && window.PiHarness?.buildShowcaseWebpage) {
+      if (!f7ShowcaseCache) {
+        try {
+          f7ShowcaseCache = window.PiHarness.buildShowcaseWebpage({
+            title: file.name || 'Launch Microsite',
+            prompt: 'Zoom Work 2027 Launch Cinema — Three.js interactive spatial workspace showcase',
+            archetype: 'cosmos',
+            skillId: 'threejs-cinema',
+          });
+        } catch {}
+      }
+      if (f7ShowcaseCache) defaults.html = f7ShowcaseCache;
+    }
     if (file.id === 'f4') defaults.cells = { ...seedCells };
     if (file.id === 'f8') defaults.cells = { A1: 'Issue', B1: 'Owner', C1: 'Priority', A2: 'Search rank', B2: 'Noah', C2: 'P1', A3: 'Export CSV', B3: 'Ava', C3: 'P2' };
     if (file.id === 'f11') defaults.cells = { A1: 'Role', B1: 'Stage', C1: 'Target', A2: 'Staff Eng', B2: 'Onsite', C2: 'Q1', A3: 'Product Des', B3: 'Offer', C3: 'Q1' };
@@ -567,6 +581,139 @@
   let promptMode = 'create';
   let promptSources = [];
   let activeTemplate = null;
+  let homeSkillId = null;
+  let editorSkillId = null;
+  let webCinemaMode = false;
+
+  const WEBPAGE_SKILL_IDS = new Set(['threejs-cinema', 'apple-launch-film', 'webgl-shader-art', 'interactive-data-app']);
+  const WEBPAGE_SUGGESTIONS = [
+    '3D Three.js AI product launch film',
+    'Interactive 10,000-particle cosmos',
+    'Liquid metal hardware showcase',
+    '3D topographic data simulator',
+  ];
+
+  const FALLBACK_PI_SKILLS = [
+    { id: 'threejs-cinema', name: '3D Three.js Web Cinema', shortName: '3D Three.js Cinema', icon: 'globe', category: '3D Web & Interactive', docTypes: ['webpage'], description: 'Scroll-choreographed 10,000-particle WebGL scene with live mode HUD.', starterPrompts: ['3D Three.js AI product launch film', 'Interactive 10,000-particle cosmos', 'Spatial SaaS hero showcase'] },
+    { id: 'apple-launch-film', name: 'Apple Product Launch Film', shortName: 'Launch Film', icon: 'video', category: '3D Web & Interactive', docTypes: ['webpage'], description: 'Obsidian spatial cinema with liquid-metal GLSL sculpture & finish switcher.', starterPrompts: ['Liquid metal hardware showcase', 'Next-gen spatial glasses launch page', 'Flagship studio monitor film'] },
+    { id: 'webgl-shader-art', name: 'GLSL Shader & Particle Galaxy', shortName: 'GLSL Shader Art', icon: 'paintpalette', category: '3D Web & Interactive', docTypes: ['webpage'], description: 'Real-time GLSL aurora fluid shader and interactive pointer gravity veil.', starterPrompts: ['Interactive GLSL aurora galaxy', 'Design festival kinetic microsite', 'Audio-reactive shader canvas'] },
+    { id: 'interactive-data-app', name: 'Interactive Data Simulator Web', shortName: 'Data Simulator', icon: 'cpu', category: '3D Web & Interactive', docTypes: ['webpage'], description: 'Live 3D topographic terrain, interactive sliders, and scenario calculator.', starterPrompts: ['3D topographic data simulator', 'Interactive ARR growth calculator', 'Cloud latency telemetry simulator'] },
+    { id: 'staff-prd-architect', name: 'Staff PRD & Technical RFC', shortName: 'Staff PRD & RFC', icon: 'doc.richtext', category: 'Docs & Strategy', docTypes: ['canvas'], description: 'Metadata header, KPI bento cards, architecture trade-offs, and rollout gates.', starterPrompts: ['Staff PRD for real-time AI search', 'Technical RFC for offline sync engine', 'Q2 platform reliability blueprint'] },
+    { id: 'editorial-longform', name: 'Executive Whitepaper & 6-Pager', shortName: 'Executive 6-Pager', icon: 'note.text', category: 'Docs & Strategy', docTypes: ['paper'], description: 'Executive abstract, thesis narrative, evidence table, and strategic recommendations.', starterPrompts: ['2027 AI workspace strategy 6-pager', 'Enterprise adoption whitepaper', 'Board memo on Q1 expansion'] },
+    { id: 'systems-blueprint', name: 'Spatial Architecture & Mind-Map', shortName: 'Systems Blueprint', icon: 'scribble.variable', category: 'Docs & Strategy', docTypes: ['whiteboard'], description: 'Color-coded spatial sticky notes organized across 3 strategic lanes.', starterPrompts: ['Product launch war-room board', 'Distributed architecture mind-map', 'Q2 design critique cluster'] },
+    { id: 'meeting-to-execution', name: 'Meeting → Action & Decision Pack', shortName: 'Meeting → Actions', icon: 'checklist', category: 'Docs & Strategy', docTypes: ['canvas', 'slides', 'sheets'], description: 'Extracts hard decisions, DRI owners, deadlines, and risk trackers.', starterPrompts: ['Turn Weekly Sync into DRI action plan', 'Extract Q1 roadmap decisions & risks', 'Build executive follow-up tracker'] },
+    { id: 'keynote-storyteller', name: 'Apple Keynote Deck Architect', shortName: 'Keynote Deck', icon: 'rectangle.split.2x1', category: 'Slides & Finance', docTypes: ['slides'], description: '7–8 cohesive narrative slides with metrics, roadmap, and speaker notes.', starterPrompts: ['Series B investor keynote deck', 'Q1 2027 product launch keynote', 'Board strategy review deck'] },
+    { id: 'cfo-financial-model', name: 'CFO 3-Scenario Financial Engine', shortName: 'CFO Financial Model', icon: 'chart.bar.xaxis', category: 'Slides & Finance', docTypes: ['sheets', 'table'], description: 'Multi-sheet workbook with live SUM/AVERAGE/variance formulas & assumptions.', starterPrompts: ['3-scenario SaaS ARR financial model', 'FY27 department budget & headcount', 'Unit economics & runway forecast'] },
+    { id: 'apple-hig-polisher', name: 'Apple HIG UX & Copy Polisher', shortName: 'HIG Polisher', icon: 'wand.and.stars', category: 'Universal Polish', docTypes: ['all'], description: 'Strips clichés, sharpens hierarchy, contrast, and executive clarity.', starterPrompts: ['Polish tone to crisp executive clarity', 'Sharpen hierarchy & remove fluff', 'Tighten messaging for launch'] },
+    { id: 'executive-bilingual', name: 'Executive Localization (ZH ↔ EN)', shortName: 'Bilingual ZH ↔ EN', icon: 'sparkles', category: 'Universal Polish', docTypes: ['all'], description: 'Native Silicon Valley and Greater China executive register translation.', starterPrompts: ['Localize into executive Chinese (ZH)', 'Translate to crisp Silicon Valley English', 'Create bilingual executive brief'] },
+  ];
+
+  const SKILL_CATEGORY_MAP = {
+    'threejs-cinema': '3D Web & Interactive',
+    'apple-launch-film': '3D Web & Interactive',
+    'webgl-shader-art': '3D Web & Interactive',
+    'interactive-data-app': '3D Web & Interactive',
+    'staff-prd-architect': 'Docs & Strategy',
+    'editorial-longform': 'Docs & Strategy',
+    'systems-blueprint': 'Docs & Strategy',
+    'meeting-to-execution': 'Docs & Strategy',
+    'keynote-storyteller': 'Slides & Finance',
+    'cfo-financial-model': 'Slides & Finance',
+    'apple-hig-polisher': 'Universal Polish',
+    'executive-bilingual': 'Universal Polish',
+  };
+
+  const SKILL_TINT_MAP = {
+    '3D Web & Interactive': 'is-indigo',
+    'Docs & Strategy': 'is-blue',
+    'Slides & Finance': 'is-amber',
+    'Universal Polish': 'is-purple',
+  };
+
+  function getAvailableSkills(docType = null) {
+    const raw = window.PiHarness?.listSkills
+      ? window.PiHarness.listSkills(docType ? { docType } : {})
+      : FALLBACK_PI_SKILLS.filter((s) => !docType || s.docTypes.includes('all') || s.docTypes.includes(docType));
+    const list = Array.isArray(raw) && raw.length ? raw : FALLBACK_PI_SKILLS;
+    return list.map((s) => {
+      const fb = FALLBACK_PI_SKILLS.find((x) => x.id === s.id) || {};
+      return {
+        ...fb,
+        ...s,
+        category: s.category && SKILL_TINT_MAP[s.category] ? s.category : (SKILL_CATEGORY_MAP[s.id] || fb.category || 'Universal Polish'),
+        shortName: s.shortName || fb.shortName || s.name,
+        icon: s.icon || fb.icon || 'sparkles',
+        starterPrompts: (Array.isArray(s.starterPrompts) && s.starterPrompts.length) ? s.starterPrompts : (fb.starterPrompts || []),
+      };
+    });
+  }
+
+  function getSkillById(id) {
+    if (!id) return null;
+    const raw = window.PiHarness?.getSkill?.(id) || FALLBACK_PI_SKILLS.find((s) => s.id === id);
+    if (!raw) return null;
+    const fb = FALLBACK_PI_SKILLS.find((x) => x.id === id) || {};
+    return {
+      ...fb,
+      ...raw,
+      shortName: raw.shortName || fb.shortName || raw.name,
+      icon: raw.icon || fb.icon || 'sparkles',
+      starterPrompts: (Array.isArray(raw.starterPrompts) && raw.starterPrompts.length) ? raw.starterPrompts : (fb.starterPrompts || []),
+    };
+  }
+
+  function skillPlaceholder(skill) {
+    if (!skill) return '';
+    if (WEBPAGE_SKILL_IDS.has(skill.id)) return 'Describe the 3D scene, product, or story to build with Three.js…';
+    if (skill.id === 'cfo-financial-model') return 'Describe the scenarios, revenue drivers, or budget model to build…';
+    if (skill.id === 'keynote-storyteller') return 'Describe the keynote story, audience, and key metrics to present…';
+    if (skill.id === 'staff-prd-architect') return 'Describe the feature, problem statement, and architecture goals…';
+    if (skill.id === 'editorial-longform') return 'Describe the strategic thesis, audience, and core recommendation…';
+    if (skill.id === 'systems-blueprint') return 'Describe the system, workflow, or workshop clusters to map…';
+    return `Describe what to build with ${skill.shortName || skill.name}…`;
+  }
+
+  let skillPickerCallback = null;
+  function openSkillPickerPopover(anchorEl, { docType = null, activeSkillId = null, onSelect, align = 'left' } = {}) {
+    if (!anchorEl) return;
+    const skills = getAvailableSkills(docType);
+    skillPickerCallback = onSelect || null;
+    const groupOrder = ['3D Web & Interactive', 'Docs & Strategy', 'Slides & Finance', 'Universal Polish'];
+    const grouped = !docType;
+
+    const renderRow = (sk) => {
+      const tint = SKILL_TINT_MAP[sk.category] || 'is-blue';
+      const active = sk.id === activeSkillId;
+      return `<button type="button" class="skill-pick-row${active ? ' is-active' : ''}" data-pick-skill="${esc(sk.id)}">
+        <span class="skill-pick-ic ${tint}">${kitIcon(sk.icon || 'sparkles', 16)}</span>
+        <span class="skill-pick-copy">
+          <span class="skill-pick-name">${esc(sk.name)}</span>
+          <span class="skill-pick-desc">${esc(sk.description || '')}</span>
+        </span>
+        ${active ? `<span class="skill-pick-chk">${kitIcon('checkmark', 14, 'tint-canvas')}</span>` : ''}
+      </button>`;
+    };
+
+    let bodyHtml = '';
+    if (grouped) {
+      groupOrder.forEach((cat) => {
+        const items = skills.filter((s) => s.category === cat);
+        if (!items.length) return;
+        bodyHtml += `<div class="skill-pick-group"><div class="skill-pick-head">${esc(cat)}</div>${items.map(renderRow).join('')}</div>`;
+      });
+    } else {
+      bodyHtml = `<div class="skill-pick-group"><div class="skill-pick-head">Skills for ${esc(TYPES[docType]?.label || 'document')}</div>${skills.map(renderRow).join('')}</div>`;
+    }
+
+    const html = `<div class="skill-picker-pop">
+      <div class="skill-pick-top">
+        <span class="skill-pick-title">${kitIcon('sparkles', 13, 'tint-ai')}<span>AI Skills</span></span>
+        ${activeSkillId ? `<button type="button" class="skill-pick-clear" data-pick-skill="">Clear</button>` : '<span class="skill-pick-hint">Type / anytime</span>'}
+      </div>
+      <div class="skill-pick-list">${bodyHtml}</div>
+    </div>`;
+    openPopover(anchorEl, html, { align, offset: 8 });
+  }
 
   const MODEL_OPTIONS = [
     { id: 'auto', label: 'Auto', sub: 'Best for task', icon: 'sparkles' },
@@ -583,6 +730,10 @@
     const isAsk = promptMode === 'ask';
     const parts = [];
     if (!isAsk && selectedTool) parts.push(`<button type="button" class="context-chip" data-clear-tool aria-label="Remove ${TYPES[selectedTool].label}">${fileIcon(selectedTool, 16)}<span>${TYPES[selectedTool].label}</span>${kitIcon('xmark', 12)}</button>`);
+    if (homeSkillId) {
+      const sk = getSkillById(homeSkillId);
+      if (sk) parts.push(`<button type="button" class="context-chip skill-chip" data-clear-home-skill aria-label="Remove skill ${esc(sk.shortName)}">${kitIcon('sparkles', 13, 'tint-ai')}<span>${esc(sk.shortName)}</span>${kitIcon('xmark', 12)}</button>`);
+    }
     if (activeTemplate) parts.push(`<button type="button" class="context-chip" data-remove-template aria-label="Remove template">${fileIcon(activeTemplate[1], 16)}<span>${esc(activeTemplate[0])}</span>${kitIcon('xmark', 12)}</button>`);
     promptSources.forEach((x, i) => parts.push(`<button type="button" class="context-chip" data-remove-source="${i}" aria-label="Remove ${esc(x.title)}">${fileIcon(x.type || 'canvas', 16)}<span>${esc(x.title)}</span>${kitIcon('xmark', 12)}</button>`));
     return parts.join('');
@@ -590,6 +741,13 @@
 
   function homeSuggestionsHtml() {
     const isAsk = promptMode === 'ask';
+    const activeSkill = homeSkillId ? getSkillById(homeSkillId) : null;
+    if (!isAsk && activeSkill && activeSkill.starterPrompts?.length) {
+      return activeSkill.starterPrompts.slice(0, 4).map((label) => `<button type="button" class="suggest-chip is-skill-starter" data-suggest="${esc(label)}" data-suggest-direct="1">${kitIcon('sparkles', 12, 'tint-ai')}<span>${esc(label)}</span></button>`).join('');
+    }
+    if (!isAsk && selectedTool === 'webpage') {
+      return WEBPAGE_SUGGESTIONS.map((label) => `<button type="button" class="suggest-chip is-web-starter" data-suggest="${esc(label)}" data-suggest-direct="1">${kitIcon('globe', 12, 'tint-ai')}<span>${esc(label)}</span></button>`).join('');
+    }
     const items = isAsk ? ['Find the launch plan', 'Summarize the weekly sync', 'What is in the marketing budget?'] : suggestionSets[suggestIdx];
     return items.map((label) => `<button type="button" class="suggest-chip" data-suggest="${esc(label)}">${esc(label)}</button>`).join('')
       + (isAsk
@@ -634,9 +792,16 @@
     }
     const pi = $('#promptInput', view);
     if (pi) {
-      pi.placeholder = isAsk ? 'Ask your workspace…' : 'Describe what to create…';
+      const sk = homeSkillId ? getSkillById(homeSkillId) : null;
+      pi.placeholder = sk
+        ? skillPlaceholder(sk)
+        : (selectedTool === 'webpage'
+          ? 'Describe the 3D scene, product, or interactive page to build…'
+          : (isAsk ? 'Ask your workspace…' : 'Ask anything, describe what to create, or type / for skills…'));
       pi.setAttribute('aria-label', isAsk ? 'Ask your workspace' : 'Create');
     }
+    const skBtn = $('#homeSkillsBtn', view);
+    if (skBtn) skBtn.classList.toggle('is-active', Boolean(homeSkillId));
     const modeSeg = $('.mode-seg', view);
     if (modeSeg) {
       $$('[data-mode]', modeSeg).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === promptMode)));
@@ -677,7 +842,12 @@
 
   function pageHome() {
     const isAsk = false;
-    const placeholder = 'Ask anything or describe what to create…';
+    const activeSkill = homeSkillId ? getSkillById(homeSkillId) : null;
+    const placeholder = activeSkill
+      ? skillPlaceholder(activeSkill)
+      : (selectedTool === 'webpage'
+        ? 'Describe the 3D scene, product, or interactive page to build…'
+        : 'Ask anything, describe what to create, or type / for skills…');
     const shelfTabs = signedOut ? ['All', 'Marketing', 'Sales', 'Design', 'Product', 'Branding', 'Research'] : ['All', 'Marketing', 'Sales', 'Design', 'Product', 'Branding', 'Research', 'Recent'];
     if (signedOut && homeTab === 'Recent') homeTab = 'All';
     const chipsHtml = homeContextChipsHtml();
@@ -696,12 +866,12 @@
 
       ${aiEnabled ? `<div class="prompt" id="homeComposer" data-glass="composer">
         <div class="prompt-context" id="homeContextChips"${chipsHtml ? '' : ' hidden'}>${chipsHtml}</div>
-        <textarea id="promptInput" class="composer-textarea" rows="2" aria-label="${isAsk ? 'Ask your workspace' : 'Create'}" placeholder="${placeholder}">${esc(promptDraft)}</textarea>
+        <textarea id="promptInput" class="composer-textarea" rows="2" aria-label="${isAsk ? 'Ask your workspace' : 'Create'}" placeholder="${esc(placeholder)}">${esc(promptDraft)}</textarea>
         <div class="prompt-bar">
           <div class="prompt-left">
             <button type="button" class="composer-icon-btn" id="attachBtn" data-glass="pill" data-glass-interactive aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add context">${kitIcon('paperclip', 18)}</button>
             <button type="button" class="composer-icon-btn" data-template-picker data-glass="pill" data-glass-interactive aria-label="Templates" title="Templates">${kitIcon('uiwindow.split.2x1', 18)}</button>
-
+            <button type="button" class="composer-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills data-glass="pill" data-glass-interactive aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('sparkles', 14, 'tint-ai')}<span>Skills</span></button>
           </div>
           <div class="prompt-right">
             <button type="button" class="model-picker-btn" id="modelPickerBtn" data-model-picker aria-haspopup="true" aria-expanded="false" title="Select AI model">
@@ -1620,6 +1790,28 @@
     }
     if (item.cat === 'skills') {
       switch (item.id) {
+        case 'k_3d':
+          return `<div class="ex-skill-scene sk-threejs">
+            <div class="sk-orbit o1"></div>
+            <div class="sk-orbit o2"></div>
+            <div class="sk-core-sphere"></div>
+            <span class="sk-hud-pill">WebGL · 10k pts</span>
+          </div>`;
+        case 'k_film':
+          return `<div class="ex-skill-scene sk-launch-film">
+            <div class="sk-chrome-orb"></div>
+            <div class="sk-finishes"><i></i><i></i><i></i><i></i></div>
+          </div>`;
+        case 'k_cfo':
+          return `<div class="ex-skill-scene sk-cfo">
+            <div class="sk-cfo-bars"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
+            <div class="sk-cfo-fx">=SUM(Q1:Q4)</div>
+          </div>`;
+        case 'k_prd':
+          return `<div class="ex-skill-scene sk-prd">
+            <div class="sk-prd-kpis"><span>99.9%</span><span>P0</span><span>Q2</span></div>
+            <div class="sk-prd-lines"><i></i><i class="short"></i></div>
+          </div>`;
         case 'k1':
           return `<div class="ex-skill-scene sk-action">
             <div class="sk-node n-src">${kitIcon('calendar', 15)}</div>
@@ -2156,11 +2348,11 @@
     },
     paper: {
       headline: 'Great ideas start on Paper',
-      placeholder: 'Describe your idea for the document',
+      placeholder: 'Describe your idea, use @ for resources or / for skills…',
       blankLabel: 'Blank document',
       meetingPrefix: 'Create from',
       modes: null,
-      hasSkills: false,
+      hasSkills: true,
       hasTemplates: false,
       hasStyle: false,
       defaultLayout: 'list',
@@ -2204,6 +2396,7 @@
     q: '',
     sources: [],
     theme: '',
+    skillId: '',
     tab: 'recent',
     ideas: 0,
     creatorSort: false,
@@ -2346,20 +2539,22 @@
     const layout = getProductLayout(type);
     const meeting = meetings[0];
     const tabs = [['recent', 'Recent'], ['starred', 'Starred'], ['mine', 'Created by me'], ['shared', 'Shared with me']];
+    const prodSkill = st.skillId ? getSkillById(st.skillId) : null;
+    const prodPlaceholder = prodSkill ? skillPlaceholder(prodSkill) : p.placeholder;
     return `<div class="page product-page prod-tint-${type}${aiEnabled ? '' : ' is-ai-off'}">
       ${aiEnabled ? `<section class="prod-hero">
         ${fileIcon(type, 52, 'prod-icon-3d')}
         <h1 class="create-title prod-headline">${esc(p.headline)}</h1>
         <div class="prompt prod-composer" id="prodComposer" data-glass="composer">
-          ${st.sources.length ? `<div class="prompt-context">${st.sources.map((x, i) => `<button type="button" class="context-chip" data-remove-source="${i}" aria-label="Remove ${esc(x.title)}">${fileIcon(x.type || 'canvas', 16)}<span>${esc(x.title)}</span>${kitIcon('xmark', 12)}</button>`).join('')}</div>` : ''}
-          <textarea id="prodPrompt" class="composer-textarea" rows="2" data-type="${type}" aria-label="Describe your ${label}" placeholder="${esc(p.placeholder)}">${esc(st.draft)}</textarea>
+          ${(st.sources.length || prodSkill) ? `<div class="prompt-context">${prodSkill ? `<button type="button" class="context-chip skill-chip" data-clear-prod-skill aria-label="Remove skill ${esc(prodSkill.shortName)}">${kitIcon('sparkles', 13, 'tint-ai')}<span>${esc(prodSkill.shortName)}</span>${kitIcon('xmark', 12)}</button>` : ''}${st.sources.map((x, i) => `<button type="button" class="context-chip" data-remove-source="${i}" aria-label="Remove ${esc(x.title)}">${fileIcon(x.type || 'canvas', 16)}<span>${esc(x.title)}</span>${kitIcon('xmark', 12)}</button>`).join('')}</div>` : ''}
+          <textarea id="prodPrompt" class="composer-textarea" rows="2" data-type="${type}" aria-label="Describe your ${label}" placeholder="${esc(prodPlaceholder)}">${esc(st.draft)}</textarea>
           <div class="prompt-bar">
             <div class="prompt-left">
               <button type="button" class="composer-icon-btn" id="attachBtn" data-glass="pill" data-glass-interactive aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add context">${kitIcon('plus', 18)}</button>
               ${p.modes ? `<div class="mode-seg prod-mode-seg" data-glass="segmented" data-glass-key="prod-mode-${type}" data-lg-key="prod-mode-${type}" role="group" aria-label="Generation mode">
                 ${p.modes.map((md) => `<button type="button" class="lg-seg-btn" data-prod-submode="${md}" aria-pressed="${st.mode === md}">${md}</button>`).join('')}
               </div>` : ''}
-              ${p.hasSkills ? `<button type="button" class="prod-option" data-prod-skills aria-haspopup="true" aria-expanded="false">${kitIcon('sparkles', 14, 'tint-ai')}<span>Skills</span></button>` : ''}
+              ${p.hasSkills ? `<button type="button" class="prod-option${st.skillId ? ' is-active' : ''}" id="prodSkillsBtn" data-prod-skills aria-haspopup="true" aria-expanded="false">${kitIcon('sparkles', 14, 'tint-ai')}<span>Skills</span></button>` : ''}
               ${p.hasTemplates ? `<button type="button" class="prod-option" data-prod-themes aria-haspopup="true" aria-expanded="false">${kitIcon('paintpalette', 14)}<span>${st.theme ? titleCase(st.theme) : 'Templates'}</span></button>` : ''}
             </div>
             <div class="prompt-right">
@@ -2433,6 +2628,19 @@
         st.draft = prompt.value;
         $('[data-prod-gen]', view).disabled = !prompt.value.trim();
         fit();
+        if (prompt.value === '/') {
+          const anchor = $('#prodSkillsBtn', view) || prompt;
+          openSkillPickerPopover(anchor, {
+            docType: type,
+            activeSkillId: st.skillId,
+            onSelect(sid) {
+              st.skillId = sid || '';
+              if (st.draft === '/') st.draft = '';
+              route();
+              $('#prodPrompt')?.focus();
+            },
+          });
+        }
       });
       prompt.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); generateProduct(type); } });
     }
@@ -2717,7 +2925,7 @@
     activeChatStream = null;
   }
 
-  function launchStreamingCreate(type, prompt, { sources = [], template = null, theme = '' } = {}) {
+  function launchStreamingCreate(type, prompt, { sources = [], template = null, theme = '', skillId = null } = {}) {
     stopActiveEditorStream();
     const starterContent = type === 'slides'
       ? { theme: theme || 'studio', slides: [{ layout: 'cover', title: titleFromBrief(prompt), subtitle: 'Generating slides…', body: '' }] }
@@ -2729,10 +2937,11 @@
             ? { notes: [] }
             : { html: '<p></p>', body: '', sources };
     const f = createFile(type, template?.[0] || titleFromBrief(prompt), { content: starterContent }, { open: false });
-    if (type === 'webpage') webpageViewMode = 'split';
+    if (type === 'webpage') webViewMode = 'preview';
     editorAiOpen = true;
     editorAiPrefill = '';
-    pendingCreateStream = { fileId: f.id, prompt, type, sources, template, theme };
+    editorSkillId = skillId || null;
+    pendingCreateStream = { fileId: f.id, prompt, type, sources, template, theme, skillId };
     location.hash = '#/file/' + f.id;
     route();
   }
@@ -2807,7 +3016,9 @@
           if (caretHost) caretHost.insertAdjacentHTML('beforeend', '<span class="ai-doc-caret" aria-hidden="true"></span>');
         }
         const cnt = $('#slideCounter', view);
-        if (cnt) cnt.textContent = `${idx + 1} / ${slides.length}`;
+        if (cnt) cnt.textContent = `Slide ${idx + 1} / ${slides.length}`;
+        const notesTa = $('#slideSpeakerNotes', view);
+        if (notesTa) notesTa.value = slides[idx]?.notes || '';
       }
     } else if (f.type === 'sheets' || f.type === 'table') {
       if (c?.cells) {
@@ -2873,7 +3084,7 @@
     }
   }
 
-  async function runEditorStream(f, { mode = 'edit', prompt, sources = [], template = null, selection = '' }) {
+  async function runEditorStream(f, { mode = 'edit', prompt, sources = [], template = null, selection = '', skillId = null }) {
     if (!prompt || !window.PiHarness) return;
     stopActiveEditorStream();
 
@@ -2963,6 +3174,22 @@
             f.content = { ...(f.content || {}), html: cleanHtml };
           } else if (typeof ev.finalContent === 'object' && ev.finalContent !== null) {
             f.content = ev.finalContent;
+            if ((f.type === 'sheets' || f.type === 'table') && Array.isArray(ev.finalContent.sheets) && ev.finalContent.sheets.length) {
+              const mapped = ev.finalContent.sheets.map((s, idx) => normalizeSheetTabEntry(s, idx));
+              f.content.sheetTabs = mapped;
+              activeSheetTabs.set(f.id, mapped[0].id);
+              f.content.cells = mapped[0].cells;
+              const tabBar = $('.ed-sheet-tabs', view);
+              if (tabBar) {
+                tabBar.innerHTML = `<button type="button" class="ed-sheet-add" data-sheet-add-tab aria-label="Add sheet" title="Add sheet">${kitIcon('plus', 13)}</button>`
+                  + mapped.map((tb, idx) => `<button type="button" class="ed-sheet-tab${idx === 0 ? ' is-active' : ''}" data-sheet-tab="${esc(tb.id)}">${esc(tb.name)}</button>`).join('');
+              }
+            }
+            if (f.type === 'slides' && Array.isArray(ev.finalContent.slides)) {
+              const sIdx = clamp(editorSlides.get(f.id) || 0, 0, Math.max(0, ev.finalContent.slides.length - 1));
+              const notesTa = $('#slideSpeakerNotes', view);
+              if (notesTa) notesTa.value = ev.finalContent.slides[sIdx]?.notes || '';
+            }
           }
         }
         if (ev.summary && !turn.reply) turn.reply = ev.summary;
@@ -2987,9 +3214,10 @@
     };
 
     const history = (editorChats[f.id] || []).slice(0, -1).map((x) => ({ question: x.prompt, answer: x.reply || '' }));
+    const activeSkill = skillId || editorSkillId || undefined;
     const handle = mode === 'create'
-      ? window.PiHarness.streamCreate({ prompt, docType: f.type, sources, template, onEvent })
-      : window.PiHarness.streamEdit({ prompt, docType: f.type, title: f.name, currentContent: fileContent(f), history, selection, onEvent });
+      ? window.PiHarness.streamCreate({ prompt, docType: f.type, sources, template, skillId: activeSkill, onEvent })
+      : window.PiHarness.streamEdit({ prompt, docType: f.type, title: f.name, currentContent: fileContent(f), history, selection, skillId: activeSkill, onEvent });
 
     activeEditorStream = { handle, timer, fileId: f.id, turnId: turn.id };
     const res = await handle;
@@ -3032,8 +3260,28 @@
   let edZoom = { paper: 100, sheets: 100, slides: 76 };
   const activeSheetTabs = new Map();
 
+  function normalizeSheetTabEntry(s, idx) {
+    let cells = s?.cells && typeof s.cells === 'object' ? { ...s.cells } : {};
+    if (!Object.keys(cells).length && Array.isArray(s?.rows)) {
+      if (Array.isArray(s.cols)) {
+        s.cols.forEach((h, cIdx) => { cells[colIndexToLetters(cIdx) + '1'] = String(h ?? ''); });
+      }
+      const rowOffset = Array.isArray(s.cols) ? 2 : 1;
+      s.rows.forEach((row, rIdx) => {
+        if (Array.isArray(row)) {
+          row.forEach((val, cIdx) => { cells[colIndexToLetters(cIdx) + (rIdx + rowOffset)] = String(val ?? ''); });
+        }
+      });
+    }
+    return { id: s?.id || ('st' + (idx + 1)), name: s?.name || (`Sheet ${idx + 1}`), cells };
+  }
+
   function ensureSheetTabs(f) {
     const data = fileContent(f);
+    if (Array.isArray(data.sheets) && data.sheets.length && (!Array.isArray(data.sheetTabs) || !data.sheetTabs.length)) {
+      data.sheetTabs = data.sheets.map((s, idx) => normalizeSheetTabEntry(s, idx));
+      f.content = data;
+    }
     if (!Array.isArray(data.sheetTabs) || !data.sheetTabs.length) {
       data.sheetTabs = [
         { id: 'st1', name: 'Overview', cells: data.cells || {} },
@@ -3210,9 +3458,12 @@
           <button type="button" class="seg-icon-btn" data-web-vp="mobile" aria-label="Mobile" aria-pressed="${webViewport === 'mobile'}" title="Mobile">${kitIcon('iphone', 15)}</button>
         </div>` : ''}
       </div>`;
-      rightExtra = `<button type="button" class="ed-top-pill" data-export-html>${kitIcon('arrow.down.to.line', 13)}<span>Export</span></button>`;
+      rightExtra = `${iconBtn('arrow.clockwise', 'Reload 3D scene', 'data-web-reload', 'ed-top-ic', '', 14)}
+        <button type="button" class="ed-top-pill${webCinemaMode ? ' is-active' : ''}" data-web-cinema aria-pressed="${webCinemaMode}" title="Toggle fullscreen cinema preview">${kitIcon('desktopcomputer', 13)}<span>${webCinemaMode ? 'Exit fullscreen' : 'Fullscreen'}</span></button>
+        ${iconBtn('arrow.up.right', 'Open live preview in new tab', 'data-web-open-tab', 'ed-top-ic', '', 14)}
+        <button type="button" class="ed-top-pill" data-export-html>${kitIcon('arrow.down.to.line', 13)}<span>Export</span></button>`;
       body = `<div class="web-studio mode-${webViewMode}">
-        ${webViewMode !== 'code' ? `<div class="web-preview-pane"><div class="web-viewport-frame vp-${webViewport}"><div class="web-browser-bar"><span class="web-url-pill">${kitIcon('globe', 11)}<span>zoom.work/${esc(f.id)}</span></span></div><iframe id="webPreviewFrame" class="web-iframe" title="${esc(f.name)}" sandbox="allow-scripts allow-forms"></iframe></div></div>` : ''}
+        ${webViewMode !== 'code' ? `<div class="web-preview-pane"><div class="web-viewport-frame vp-${webViewport}"><div class="web-browser-bar"><span class="web-url-pill">${kitIcon('globe', 11)}<span>zoom.work/${esc(f.id)}</span></span></div><iframe id="webPreviewFrame" class="web-iframe" title="${esc(f.name)}" allow="accelerometer; autoplay; fullscreen"></iframe></div></div>` : ''}
         ${webViewMode !== 'preview' ? `<div class="web-code-pane"><textarea id="webCodeEditor" class="web-code-input" spellcheck="false" aria-label="HTML source code">${esc(htmlSrc)}</textarea></div>` : ''}
       </div>`;
     } else if (f.type === 'whiteboard' || f.type === 'diagram') {
@@ -3338,9 +3589,11 @@
       }
     }
 
-    const showAiPanel = aiEnabled && (editorAiOpen || (pendingCreateStream?.fileId === f.id));
+    const showAiPanel = aiEnabled && !(f.type === 'webpage' && webCinemaMode) && (editorAiOpen || (pendingCreateStream?.fileId === f.id));
+    const activeEdSkill = editorSkillId ? getSkillById(editorSkillId) : null;
+    const eaiPlaceholder = activeEdSkill ? skillPlaceholder(activeEdSkill) : "Ask anything, press '@' for context, or '/' for skills…";
 
-    return `<div class="editor is-quiet-editor${showAiPanel ? ' has-ai-panel' : ''}" data-editor-file="${f.id}">
+    return `<div class="editor is-quiet-editor${showAiPanel ? ' has-ai-panel' : ''}${f.type === 'webpage' && webCinemaMode ? ' is-web-cinema' : ''}" data-editor-file="${f.id}">
       <header class="ed-topbar">
         <div class="ed-tb-left">
           ${iconBtn('chevron.left', 'Back', 'data-back', 'ed-top-ic', '', 15)}
@@ -3379,13 +3632,16 @@
           </div>
           <div class="editor-ai-thread" id="editorAiThread">${renderEditorAiThreadHtml(f.id, f.type)}</div>
           <div class="eai-foot">
-            <div class="eai-context-chip">${fileIcon(f.type, 14)}<span>${esc(f.name)}</span></div>
+            <div class="eai-chip-row">
+              <div class="eai-context-chip">${fileIcon(f.type, 14)}<span>${esc(f.name)}</span></div>
+              ${activeEdSkill ? `<button type="button" class="context-chip skill-chip is-compact" data-clear-editor-skill aria-label="Remove skill ${esc(activeEdSkill.shortName)}">${kitIcon('sparkles', 12, 'tint-ai')}<span>${esc(activeEdSkill.shortName)}</span>${kitIcon('xmark', 11)}</button>` : ''}
+            </div>
             <div class="eai-composer">
-              <textarea id="editorAiInput" class="eai-input" rows="2" aria-label="Ask AI" placeholder="Ask anything or press '@' for context…">${esc(editorAiPrefill)}</textarea>
+              <textarea id="editorAiInput" class="eai-input" rows="2" aria-label="Ask AI" placeholder="${esc(eaiPlaceholder)}">${esc(editorAiPrefill)}</textarea>
               <div class="eai-composer-bar">
                 <div class="eai-composer-left">
                   <button type="button" class="eai-mini-btn" id="attachBtn" aria-label="Add context" title="Add context">${kitIcon('plus', 14)}</button>
-                  <button type="button" class="eai-mini-pill" data-editor-ai-quick="Apply best workspace skill to improve this document">${kitIcon('sparkles', 12, 'tint-ai')}<span>Skills</span></button>
+                  <button type="button" class="eai-mini-pill${editorSkillId ? ' is-active' : ''}" id="editorSkillsBtn" data-editor-skills aria-haspopup="true" aria-expanded="false">${kitIcon('sparkles', 12, 'tint-ai')}<span>Skills</span></button>
                 </div>
                 <div class="eai-composer-right">
                   <button type="button" class="eai-mini-btn" data-eai-mic aria-label="Voice input" title="Voice input">${kitIcon('mic', 14)}</button>
@@ -3726,9 +3982,25 @@
         if (slides[idx]) { slides[idx].notes = notesTa.value; saveFile(f); setSavedDot(true); }
       });
     }
-    // Docked Editor AI Panel Enter key & pending create stream kick-off
+    // Docked Editor AI Panel Enter key, '/' slash skill picker & pending create stream kick-off
     const aiInput = $('#editorAiInput', view);
     if (aiInput) {
+      aiInput.addEventListener('input', () => {
+        if (aiInput.value === '/') {
+          const anchor = $('#editorSkillsBtn', view) || aiInput;
+          openSkillPickerPopover(anchor, {
+            docType: f.type,
+            activeSkillId: editorSkillId,
+            align: 'right',
+            onSelect(sid) {
+              editorSkillId = sid || null;
+              if (aiInput.value === '/') aiInput.value = '';
+              syncEditorSkillUI(f);
+              $('#editorAiInput', view)?.focus();
+            },
+          });
+        }
+      });
       aiInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
           e.preventDefault();
@@ -3740,7 +4012,7 @@
     if (pendingCreateStream && pendingCreateStream.fileId === f.id) {
       const ps = pendingCreateStream;
       pendingCreateStream = null;
-      setTimeout(() => runEditorStream(f, { mode: 'create', prompt: ps.prompt, sources: ps.sources, template: ps.template }), 40);
+      setTimeout(() => runEditorStream(f, { mode: 'create', prompt: ps.prompt, sources: ps.sources, template: ps.template, skillId: ps.skillId }), 40);
     }
 
     // Contenteditable field listeners
@@ -3799,9 +4071,22 @@
   }
 
   /* ---------------- Pi Harness Editor AI Execution ---------------- */
+  function syncEditorSkillUI(f) {
+    const chipRow = $('.eai-chip-row', view);
+    const activeEdSkill = editorSkillId ? getSkillById(editorSkillId) : null;
+    if (chipRow && f) {
+      chipRow.innerHTML = `<div class="eai-context-chip">${fileIcon(f.type, 14)}<span>${esc(f.name)}</span></div>`
+        + (activeEdSkill ? `<button type="button" class="context-chip skill-chip is-compact" data-clear-editor-skill aria-label="Remove skill ${esc(activeEdSkill.shortName)}">${kitIcon('sparkles', 12, 'tint-ai')}<span>${esc(activeEdSkill.shortName)}</span>${kitIcon('xmark', 11)}</button>` : '');
+    }
+    const skBtn = $('#editorSkillsBtn', view);
+    if (skBtn) skBtn.classList.toggle('is-active', Boolean(editorSkillId));
+    const inp = $('#editorAiInput', view);
+    if (inp) inp.placeholder = activeEdSkill ? skillPlaceholder(activeEdSkill) : "Ask anything, press '@' for context, or '/' for skills…";
+  }
+
   async function runEditorAiEdit(f, instruction, selection = '') {
     if (!instruction || !window.PiHarness) return;
-    await runEditorStream(f, { mode: 'edit', prompt: instruction, selection });
+    await runEditorStream(f, { mode: 'edit', prompt: instruction, selection, skillId: editorSkillId || undefined });
   }
 
   /* ---------------- Full-Bleed Dark Keynote Presenter Overlay ---------------- */
@@ -4372,6 +4657,8 @@
       stopActiveEditorStream();
       editorAiOpen = false;
       editorAiPrefill = '';
+      editorSkillId = null;
+      webCinemaMode = false;
       if (!presenter.hidden) closePresenter();
     }
 
@@ -4656,6 +4943,27 @@
         send.classList.toggle('ready', !!pi.value.trim());
         send.disabled = !pi.value.trim();
         autoSize();
+        if (pi.value === '/') {
+          const anchor = $('#homeSkillsBtn', view) || pi;
+          openSkillPickerPopover(anchor, {
+            docType: null,
+            activeSkillId: homeSkillId,
+            onSelect(sid) {
+              homeSkillId = sid || null;
+              if (homeSkillId && WEBPAGE_SKILL_IDS.has(homeSkillId)) {
+                selectedTool = 'webpage';
+                promptMode = 'create';
+              }
+              if (pi.value === '/') {
+                pi.value = '';
+                promptDraft = '';
+                store.set('promptDraft', '');
+              }
+              syncHomeUI();
+              pi.focus();
+            },
+          });
+        }
       };
       upd();
       pi.addEventListener('input', upd);
@@ -4872,24 +5180,28 @@
     if (!text) return;
     const createRx = /\b(create|make|build|write|draft|generate|design|deck|slides|presentation|sheet|spreadsheet|budget|webpage|website|html|whiteboard|report|proposal|prd|tracker|plan|brief|resume|letter|memo)\b|(写|创建|生成|制作|做一份|设计|画)/i;
     const askRx = /[?？]|\b(what|how|why|who|when|where|which|find|search|summarize|explain|compare|tell me|did we|can you explain)\b|(查|总结|什么|怎么|为什么|哪些)/i;
-    const isCreateIntent = Boolean(selectedTool) || (createRx.test(text) && !askRx.test(text.split(/\s+/).slice(0, 3).join(' ')));
+    const isCreateIntent = Boolean(selectedTool || homeSkillId) || (createRx.test(text) && !askRx.test(text.split(/\s+/).slice(0, 3).join(' ')));
     const isAsk = !isCreateIntent;
-    const type = selectedTool || guessType(text);
+    const activeSkill = homeSkillId ? getSkillById(homeSkillId) : null;
+    const skillType = activeSkill && Array.isArray(activeSkill.docTypes) && activeSkill.docTypes[0] !== 'all' ? activeSkill.docTypes[0] : null;
+    const type = selectedTool || skillType || guessType(text);
     const sources = [...promptSources];
     const template = activeTemplate;
+    const skillId = homeSkillId || undefined;
     promptDraft = '';
     promptSources = [];
     activeTemplate = null;
+    homeSkillId = null;
     store.set('promptDraft', '');
     selectedTool = null;
 
     if (isAsk) {
-      startQuestion(text, sources);
+      startQuestion(text, sources, skillId);
       return;
     }
 
     if (window.PiHarness?.streamCreate) {
-      launchStreamingCreate(type, text, { sources, template });
+      launchStreamingCreate(type, text, { sources, template, skillId });
       return;
     }
 
@@ -5023,6 +5335,35 @@
       if (!$('#promptInput')?.value) $('#promptInput')?.focus();
       return;
     }
+    if (d.pickSkill !== undefined) {
+      const cb = skillPickerCallback;
+      skillPickerCallback = null;
+      closePopover();
+      if (typeof cb === 'function') cb(d.pickSkill || null);
+      return;
+    }
+    if (d.homeSkills !== undefined) {
+      openSkillPickerPopover(t, {
+        docType: null,
+        activeSkillId: homeSkillId,
+        onSelect(sid) {
+          homeSkillId = sid || null;
+          if (homeSkillId && WEBPAGE_SKILL_IDS.has(homeSkillId)) {
+            selectedTool = 'webpage';
+            promptMode = 'create';
+          }
+          syncHomeUI();
+          $('#promptInput')?.focus();
+        },
+      });
+      return;
+    }
+    if (d.clearHomeSkill !== undefined) {
+      homeSkillId = null;
+      syncHomeUI();
+      $('#promptInput')?.focus();
+      return;
+    }
     if (d.clearTool !== undefined) { selectedTool = null; activeTemplate = null; syncHomeUI(); $('#promptInput')?.focus(); return; }
     if (d.modelPicker !== undefined) {
       openPopover(t, [
@@ -5059,7 +5400,7 @@
     }
     if (d.suggest) {
       const pi = $('#promptInput');
-      pi.value = promptMode === 'ask' ? d.suggest : `Draft a ${d.suggest.toLowerCase()} about `;
+      pi.value = (promptMode === 'ask' || d.suggestDirect === '1') ? d.suggest : `Draft a ${d.suggest.toLowerCase()} about `;
       pi.focus();
       pi.dispatchEvent(new Event('input'));
       return;
@@ -5457,9 +5798,18 @@ ${(m.answer || '').slice(0, 600)}`;
       if (d.prodLayout) { productLayouts[product] = d.prodLayout; store.set('productLayouts', productLayouts); refreshProductFiles(); return; }
       if (d.prodSubmode) { st.mode = d.prodSubmode; route(); return; }
       if (d.prodSkills !== undefined) {
-        openPopover(t, explore.filter((x) => x.cat === 'skills').map((sk) => menuAction(sk.title, `data-prod-idea="${esc(sk.title)}"`, kitIcon('sparkles', 15, 'tint-ai'))).join(''));
+        openSkillPickerPopover(t, {
+          docType: product,
+          activeSkillId: st.skillId,
+          onSelect(sid) {
+            st.skillId = sid || '';
+            route();
+            $('#prodPrompt')?.focus();
+          },
+        });
         return;
       }
+      if (d.clearProdSkill !== undefined) { st.skillId = ''; route(); $('#prodPrompt')?.focus(); return; }
       if (d.prodStyle !== undefined) {
         openPopover(t, ['Concise', 'Balanced', 'Detailed'].map((sv) => menuAction(sv, `data-prod-style-val="${sv}"`, st.style === sv ? kitIcon('checkmark', 15) : '<span class="menu-icon-gap"></span>')).join(''), { align: 'right' });
         return;
@@ -6853,7 +7203,7 @@ ${(m.answer || '').slice(0, 600)}`;
   }
 
   /* ---------------- Ask AI (Live DeepSeek SSE Streaming + Local Fallback) ---------------- */
-  function startQuestion(question, attached = []) {
+  function startQuestion(question, attached = [], skillId = undefined) {
     const isLive = Boolean(window.PiHarness?.streamAsk);
     const localMatches = questionSources(question, attached);
     const msg = {
@@ -6863,6 +7213,7 @@ ${(m.answer || '').slice(0, 600)}`;
       reasoning: '',
       createdFile: null,
       streaming: isLive,
+      skillId,
     };
     const thread = { id: 'q' + Date.now().toString(36), messages: [msg] };
     aiHistory.unshift(thread);
@@ -6959,6 +7310,7 @@ ${(m.answer || '').slice(0, 600)}`;
       prompt: msg.question,
       history: priorHistory,
       sources: attached,
+      skillId: msg.skillId,
       onEvent(ev) {
         if (!ev) return;
         if (ev.type === 'thinking_start') {
@@ -7719,12 +8071,12 @@ ${(m.answer || '').slice(0, 600)}`;
     const value = input?.value.trim();
     if (!value) { input?.focus(); return; }
     const st = productState(type);
-    const { theme } = st;
+    const { theme, skillId } = st;
     const sources = [...st.sources];
-    const done = () => Object.assign(st, { draft: '', sources: [], theme: '' });
+    const done = () => Object.assign(st, { draft: '', sources: [], theme: '', skillId: '' });
     if (window.PiHarness?.streamCreate) {
       done();
-      launchStreamingCreate(type, value, { sources, theme });
+      launchStreamingCreate(type, value, { sources, theme, skillId: skillId || undefined });
       return;
     }
     done();
@@ -7793,12 +8145,17 @@ ${(m.answer || '').slice(0, 600)}`;
         } else {
           createFile(item.type, title, { content: { body: title } });
         }
+      } else if (item.cat === 'skills') {
+        homeSkillId = item.skillId || 'threejs-cinema';
+        promptMode = 'create';
+        selectedTool = item.targetType || (WEBPAGE_SKILL_IDS.has(homeSkillId) ? 'webpage' : null);
+        promptDraft = '';
+        store.set('promptDraft', '');
+        location.hash = '#/';
+        route();
+        toast(`Activated ${title}`);
+        setTimeout(() => $('#promptInput')?.focus(), 40);
       } else {
-        if (item.cat === 'skills') {
-          promptMode = 'create';
-          selectedTool = 'canvas';
-          promptDraft = item.desc;
-        }
         addSources([{ title, type: item.type || 'canvas', excerpt: item.desc || `By ${item.author}` }]);
       }
     } else if (d.productTemplate) {
@@ -8122,13 +8479,48 @@ ${(m.answer || '').slice(0, 600)}`;
       updateEditorStreamSendBtn(false);
     } else if (d.editorAiQuick && f) {
       runEditorAiEdit(f, d.editorAiQuick);
+    } else if (d.editorSkills !== undefined && f) {
+      openSkillPickerPopover(t, {
+        docType: f.type,
+        activeSkillId: editorSkillId,
+        align: 'right',
+        onSelect(sid) {
+          editorSkillId = sid || null;
+          syncEditorSkillUI(f);
+          $('#editorAiInput', view)?.focus();
+        },
+      });
+    } else if (d.clearEditorSkill !== undefined && f) {
+      editorSkillId = null;
+      syncEditorSkillUI(f);
+      $('#editorAiInput', view)?.focus();
     } else if (d.editorAiRun !== undefined && f) {
       const inst = $('#editorAiInput', view)?.value.trim();
       if (inst) runEditorAiEdit(f, inst);
     }
     // Webpage Studio
+    else if (d.webReload !== undefined && f) {
+      const frame = $('#webPreviewFrame', view);
+      if (frame) {
+        const html = fileContent(f).html || '';
+        frame.srcdoc = '';
+        requestAnimationFrame(() => { frame.srcdoc = html; });
+      }
+      toast('Reloaded 3D scene');
+    } else if (d.webCinema !== undefined && f) {
+      webCinemaMode = !webCinemaMode;
+      if (webCinemaMode) webViewMode = 'preview';
+      route();
+    } else if (d.webOpenTab !== undefined && f) {
+      const html = fileContent(f).html || '';
+      const blob = new Blob([html], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 15000);
+    }
     else if (d.webMode) {
       webViewMode = d.webMode;
+      if (webViewMode !== 'preview') webCinemaMode = false;
       route();
     } else if (d.webVp) {
       webViewport = d.webVp;
