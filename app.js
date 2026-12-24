@@ -6370,7 +6370,7 @@ ${(m.answer || '').slice(0, 600)}`;
           <span class="pub-label">Visibility</span>
           <div class="pub-vis-grid">
             <button type="button" class="pub-vis-card is-active" data-ps-scope="org" aria-pressed="true">
-              <div class="pub-vis-top">${kitIcon('lock', 14)}<strong>Organization</strong></div>
+              <div class="pub-vis-top">${kitIcon('person.3', 14)}<strong>Organization</strong></div>
               <span>Zoom Inc. teammates only</span>
             </button>
             <button type="button" class="pub-vis-card" data-ps-scope="public" aria-pressed="false">
