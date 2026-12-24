@@ -10022,3 +10022,81 @@ dialog.work-dialog.is-plans-modal {
 .creator-page:not(.creator-embedded) {
   padding-top: 68px !important;
 }
+
+
+/* ============================================================================
+   Wave 28 — Enterprise Disable-AI Mode (html[data-ai="off"] / .app.ai-disabled)
+   ============================================================================ */
+html[data-ai="off"] #chatHistoryBtn,
+html[data-ai="off"] .ed-ai-orb,
+html[data-ai="off"] .editor-ai-panel,
+html[data-ai="off"] .canvas-ai-chip,
+html[data-ai="off"] .ed-rb-ai,
+html[data-ai="off"] .slide-improve-pill,
+html[data-ai="off"] .slide-notes-gen,
+html[data-ai="off"] .dock-ai-btn,
+html[data-ai="off"] .bubble-ai-btn,
+html[data-ai="off"] .ledger-pill.is-summary,
+html[data-ai="off"] [data-meet-context],
+html[data-ai="off"] [data-meeting-followup],
+html[data-ai="off"] .meeting-followup-bar,
+html[data-ai="off"] .meeting-continue-dock {
+  display: none !important;
+}
+
+/* Home AI-OFF serene Create Launcher composition */
+.home.is-ai-off .create-hero {
+  padding-top: 72px;
+  padding-bottom: 12px;
+}
+.home.is-ai-off .shortcuts {
+  margin-bottom: 32px;
+}
+
+/* Product Home AI-OFF clean Apple Pages/Numbers/Keynote Tier-1 Header */
+.prod-head-clean {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.prod-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.prod-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.product-page.is-ai-off {
+  padding-top: 68px !important;
+}
+
+/* Settings › AI & DeepSeek master toggle card & enterprise off note */
+.settings-ai-master-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-right: 12px;
+}
+.settings-ai-master-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+.settings-ai-master-sub {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+.settings-ai-off-note p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+html[data-ai="off"] #settingsAiRailDot { display: none !important; }

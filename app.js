@@ -16,6 +16,37 @@
     set(k, v) { try { localStorage.setItem('zw:' + k, JSON.stringify(v)); return true; } catch { return false; } },
   };
 
+  /* ---------------- Enterprise AI Enabled Toggle (zw:aiEnabled, default true) ---------------- */
+  let aiEnabled = store.get('aiEnabled', true) !== false;
+
+  function applyAiState() {
+    document.documentElement.dataset.ai = aiEnabled ? 'on' : 'off';
+    app.classList.toggle('ai-disabled', !aiEnabled);
+    if (!aiEnabled) {
+      editorAiOpen = false;
+      stopActiveEditorStream();
+    }
+  }
+
+  function setAiEnabled(on) {
+    aiEnabled = Boolean(on);
+    store.set('aiEnabled', aiEnabled);
+    applyAiState();
+    const railDot = $('#settingsAiRailDot', dialog);
+    if (railDot) {
+      const cfg = window.PiHarness?.getConfig?.() || {};
+      railDot.hidden = !aiEnabled || !cfg.apiKey;
+    }
+    const pane = $('#settingsPane', dialog);
+    if (pane && dialog.open && dialog.classList.contains('is-settings-modal')) {
+      pane.innerHTML = renderSettingsPane(settingsTab);
+      refreshGlass(pane);
+      bindSettingsPane();
+    }
+    route();
+    toast(aiEnabled ? 'AI features enabled' : 'AI features turned off');
+  }
+
   /* ---------------- Auth State (Signed-in / Signed-out) ---------------- */
   let signedOut = !!store.get('authSignedOut', false);
   let pendingAuthCb = null;
@@ -51,7 +82,7 @@
       <button type="button" class="auth-close-btn" data-close-dialog aria-label="Close">${kitIcon('xmark', 13)}</button>
       <div class="auth-squircle"><img src="assets/logo-mark.png" width="32" height="32" alt="Zoom Work" draggable="false" /></div>
       <h2 class="auth-title">${isUp ? 'Create your account' : 'Sign in to Zoom Work'}</h2>
-      <p class="auth-sub">${esc(reason || 'Your files, meetings, and AI workspace.')}</p>
+      <p class="auth-sub">${esc(reason || (aiEnabled ? 'Your files, meetings, and AI workspace.' : 'Your files, meetings, and team workspace.'))}</p>
       <button type="button" class="auth-zoom-btn" data-auth-complete="Zoom">${zoomSvg}<span>Continue with Zoom</span></button>
       <div class="auth-sec-row">
         <button type="button" class="auth-sec-btn" data-auth-complete="Apple">${appleSvg}<span>Apple</span></button>
@@ -648,17 +679,18 @@
     const m = currentModelObj();
     const recentStrip = files.slice(0, 4);
 
-    return `<div class="home">
+    return `<div class="home${aiEnabled ? '' : ' is-ai-off'}">
       <div class="create-hero">
         <h1 class="create-title">What will you create today?</h1>
       </div>
 
       <div class="shortcuts" aria-label="Creation tools">
-        ${CREATE_ORDER.map((type) => `<button type="button" class="type-pill creation-type" data-glass="pill" data-glass-interactive aria-pressed="${selectedTool === type && !isAsk}" data-tool="${type}">${fileIcon(type, 22)}<span>${TYPES[type].label}</span></button>`).join('')}
+        ${CREATE_ORDER.map((type) => `<button type="button" class="type-pill creation-type" data-glass="pill" data-glass-interactive aria-pressed="${aiEnabled && selectedTool === type && !isAsk}" data-tool="${type}">${fileIcon(type, 22)}<span>${TYPES[type].label}</span></button>`).join('')}
         <button type="button" id="moreTypes" class="type-pill" data-glass="pill" data-glass-interactive aria-haspopup="true" aria-expanded="false"><span>More</span>${kitIcon('chevron.down', 13)}</button>
+        ${aiEnabled ? '' : `<button type="button" class="type-pill" data-template-picker data-glass="pill" data-glass-interactive>${kitIcon('uiwindow.split.2x1', 16)}<span>Templates</span></button>`}
       </div>
 
-      <div class="prompt" id="homeComposer" data-glass="composer">
+      ${aiEnabled ? `<div class="prompt" id="homeComposer" data-glass="composer">
         <div class="prompt-context" id="homeContextChips"${chipsHtml ? '' : ' hidden'}>${chipsHtml}</div>
         <textarea id="promptInput" class="composer-textarea" rows="2" aria-label="${isAsk ? 'Ask your workspace' : 'Create'}" placeholder="${placeholder}">${esc(promptDraft)}</textarea>
         <div class="prompt-bar">
@@ -679,7 +711,7 @@
 
       <div class="suggestions" id="homeSuggestions">
         ${homeSuggestionsHtml()}
-      </div>
+      </div>` : ''}
 
       ${signedOut ? '' : `<section class="home-recents-strip" aria-label="Recents">
         <div class="section-title">
@@ -1109,6 +1141,8 @@
   };
 
   function pageMeetings() {
+    if (!aiEnabled && meetState.tab === 'summaries') meetState.tab = 'all';
+    const visMeetTabs = aiEnabled ? meetingTabs : meetingTabs.filter(([k]) => k !== 'summaries');
     const list = meetings.filter((m) => m.title.toLowerCase().includes(meetState.q.toLowerCase())
       && (!meetState.mine || m.host === PEOPLE[0].name)
       && (meetState.tab === 'all' || m.assets.some(meetState.tab === 'recordings' ? isRecording : isSummary)));
@@ -1199,7 +1233,7 @@
         <div class="page-title-row"><h1 class="page-title">Meeting recordings</h1></div>
       </div>
       <div class="page-subbar">
-        ${viewTabs(meetingTabs, meetState.tab, 'meet-tab', 'meet-tabs')}
+        ${viewTabs(visMeetTabs, meetState.tab, 'meet-tab', 'meet-tabs')}
         <div class="page-subbar-right">
           <div class="ex-search-wrap${meetSearchOpen ? ' is-expanded' : ''}" id="meetSearchWrap">
             <button type="button" class="ex-search-trigger" id="meetSearchBtn" aria-label="Search meetings" aria-expanded="${meetSearchOpen}">${kitIcon('magnifyingglass', 14)}</button>
@@ -1240,8 +1274,9 @@
   function pageMeeting(id, part) {
     const m = meetings.find((x) => x.id === id);
     if (!m) return pageNotFound();
-    const fallback = Math.max(0, m.assets.findIndex(isSummary));
-    const index = part === undefined ? fallback : Number(part);
+    const fallback = Math.max(0, m.assets.findIndex(aiEnabled ? isSummary : isRecording));
+    let index = part === undefined ? fallback : Number(part);
+    if (!aiEnabled && m.assets[index] && isSummary(m.assets[index])) index = fallback;
     const asset = m.assets[index];
     if (!asset) return pageNotFound();
     const [type, name] = asset;
@@ -1260,16 +1295,16 @@
             ${avatarStack(m.people, 24)}
           </div>
         </div>
-        <div class="actions">
+        ${aiEnabled ? `<div class="actions">
           <button type="button" class="lg-btn lg-btn-glass" data-glass="pill" data-glass-interactive data-use-meeting="${id}" data-meeting-part="${index}">Use as context</button>
           <button type="button" class="lg-btn lg-btn-primary" data-glass="button" data-glass-interactive data-glass-tint="accent" data-meeting-draft="${id}" data-meeting-part="${index}">Create follow-up</button>
-        </div>
+        </div>` : ''}
       </div>
 
       <div class="meeting-detail-grid">
         <aside class="meeting-rail" data-glass="panel">
           <nav aria-label="Meeting assets">
-            ${m.assets.map(([kind, label], i) => `<button type="button" class="nav-row rail-row${i === index ? ' active' : ''}" data-nav="#/meeting/${id}/${i}" ${i === index ? 'aria-current="page"' : ''}>
+            ${m.assets.map(([kind, label], i) => (!aiEnabled && isSummary([kind, label])) ? '' : `<button type="button" class="nav-row rail-row${i === index ? ' active' : ''}" data-nav="#/meeting/${id}/${i}" ${i === index ? 'aria-current="page"' : ''}>
               ${meetingAssetIcon(kind, label, 18)}
               <span class="nav-label">${label === 'Recording' ? 'Recording' : esc(label)}</span>
             </button>`).join('')}
@@ -1783,13 +1818,16 @@
   }
 
   function pageExplore() {
+    if (!aiEnabled && exState.cat === 'skills') exState.cat = 'all';
     const cats = [
-      ['all', 'For you'], ['templates', 'Templates'], ['skills', 'Skills'],
+      ['all', 'For you'], ['templates', 'Templates'],
+      ...(aiEnabled ? [['skills', 'Skills']] : []),
       ['images', 'Images'], ['videos', 'Videos'], ['community', 'Community'],
       ['starred', 'Starred'],
       ...(!signedOut ? [['my-channel', 'My channel']] : []),
     ];
-    const list = explore.filter((e) => (exState.cat === 'all' || (exState.cat === 'starred' ? likedExplore.has(e.id) : e.cat === exState.cat))
+    const list = explore.filter((e) => (aiEnabled || (e.cat !== 'skills' && e.type !== 'skill'))
+      && (exState.cat === 'all' || (exState.cat === 'starred' ? likedExplore.has(e.id) : e.cat === exState.cat))
       && (signedOut ? e.scope === 'public' : (exState.scope === 'all' || e.scope === exState.scope))
       && (exState.type === 'all' || e.type === exState.type)
       && (exState.category === 'all' || e.category === exState.category)
@@ -1896,7 +1934,7 @@
     const meName = (store.get('profile', {})?.name) || 'S. Bixing';
     const isMe = !signedOut && (cr.slug === 's-bixing' || cr.slug === creatorSlug(meName));
     const mode = effectiveViewerMode();
-    const allItems = explore.filter((e) => creatorSlug(e.author) === cr.slug);
+    const allItems = explore.filter((e) => creatorSlug(e.author) === cr.slug && (aiEnabled || (e.cat !== 'skills' && e.type !== 'skill')));
     const orgHiddenCount = mode === 'external' ? allItems.filter((e) => e.scope === 'org').length : 0;
     const visibleItems = mode === 'external' ? allItems.filter((e) => e.scope !== 'org') : allItems;
     const totalViews = visibleItems.reduce((sum, item) => sum + exploreViewCountNum(item), 0);
@@ -2304,8 +2342,8 @@
     const layout = getProductLayout(type);
     const meeting = meetings[0];
     const tabs = [['recent', 'Recent'], ['starred', 'Starred'], ['mine', 'Created by me'], ['shared', 'Shared with me']];
-    return `<div class="page product-page prod-tint-${type}">
-      <section class="prod-hero">
+    return `<div class="page product-page prod-tint-${type}${aiEnabled ? '' : ' is-ai-off'}">
+      ${aiEnabled ? `<section class="prod-hero">
         ${fileIcon(type, 52, 'prod-icon-3d')}
         <h1 class="create-title prod-headline">${esc(p.headline)}</h1>
         <div class="prompt prod-composer" id="prodComposer" data-glass="composer">
@@ -2332,7 +2370,16 @@
           ${p.ideas[st.ideas].map((idea) => `<button type="button" class="suggest-chip" data-prod-idea="${esc(idea)}">${esc(idea)}</button>`).join('')}
           ${iconBtn('arrow.clockwise', 'More ideas', 'data-prod-ideas', 'suggest-refresh', '', 16)}
         </div>
-      </section>
+      </section>` : `<div class="prod-head-clean">
+        <div class="prod-head-left">
+          ${fileIcon(type, 36, 'prod-icon-3d')}
+          <h1 class="page-title">${esc(label)}</h1>
+        </div>
+        <div class="prod-head-actions">
+          <button type="button" class="lg-btn lg-btn-glass" data-upload="${type}">${kitIcon('arrow.up.to.line', 14)}<span>Import files</span></button>
+          <button type="button" class="lg-btn lg-btn-primary" data-create="${type}">${kitIcon('plus', 14)}<span>${esc(p.blankLabel)}</span></button>
+        </div>
+      </div>`}
 
       <section aria-label="Create">
         <div class="section-title"><h2 class="section-heading">Create</h2><button type="button" class="apple-link" data-template-picker="${type}"><span>All templates</span>${kitIcon('chevron.right', 13)}</button></div>
@@ -3282,7 +3329,7 @@
       }
     }
 
-    const showAiPanel = editorAiOpen || (pendingCreateStream?.fileId === f.id);
+    const showAiPanel = aiEnabled && (editorAiOpen || (pendingCreateStream?.fileId === f.id));
 
     return `<div class="editor is-quiet-editor${showAiPanel ? ' has-ai-panel' : ''}" data-editor-file="${f.id}">
       <header class="ed-topbar">
@@ -4028,7 +4075,7 @@
               <button type="button" class="lg-btn lg-btn-glass watch-act-btn" data-watch-copy>${kitIcon('square.and.arrow.up', 13)}<span>Share</span></button>
             </div>
             <div class="watch-act-group">
-              <button type="button" class="watch-pill-btn watch-act-btn" data-watch-remix="${item.id}" title="Remix in Slides">${kitIcon('wand.and.stars', 13)}<span>Remix</span></button>
+              <button type="button" class="watch-pill-btn watch-act-btn" data-watch-remix="${item.id}" title="${aiEnabled ? 'Remix in Slides' : 'Duplicate to Slides'}">${kitIcon(aiEnabled ? 'wand.and.stars' : 'doc.on.doc', 13)}<span>${aiEnabled ? 'Remix' : 'Duplicate'}</span></button>
               <button type="button" class="watch-pill-btn watch-act-btn" data-watch-space="${item.id}" title="Save to Space" aria-haspopup="true" aria-expanded="false">${kitIcon('folder', 13)}<span>Save</span></button>
               <button type="button" class="watch-pill-btn watch-act-ic" data-watch-download="${item.id}" title="Download" aria-label="Download">${kitIcon('arrow.down.to.line', 14)}</button>
             </div>
@@ -4341,7 +4388,7 @@
       case 'folders': html = pageFolders(); break;
       case 'meetings': html = pageMeetings(); break;
       case 'meeting': if (view.dataset.route !== location.hash) transcriptQuery = ''; html = pageMeeting(id, parts[2]); break;
-      case 'assistant': html = pageAssistant(id); break;
+      case 'assistant': if (!aiEnabled) { location.hash = '#/'; return; } html = pageAssistant(id); break;
       case 'trash': html = pageTrash(); break;
       case 'storage': html = pageStorage(); break;
       case 'space': case 'folder': if (view.dataset.route !== location.hash) { containerTab = 'Files'; containerQ = ''; } html = pageContainer(r, id); break;
@@ -4921,6 +4968,7 @@
       return;
     }
     if (d.tool) {
+      if (!aiEnabled) { createFile(d.tool); return; }
       closePopover();
       if (selectedTool !== d.tool) activeTemplate = null;
       promptMode = 'create';
@@ -5474,7 +5522,7 @@ ${(m.answer || '').slice(0, 600)}`;
   function explorePrimaryCtaLabel(it) {
     if (it.publishedFileId) return 'Open in editor';
     if (it.bgPartner) return 'Use as background';
-    if (it.cat === 'videos') return 'Add to composer';
+    if (it.cat === 'videos') return aiEnabled ? 'Add to composer' : 'Download';
     if (it.cat === 'templates') return 'Use this template';
     if (it.cat === 'skills') return 'Try skill in Home';
     if (it.kind === 'insight') return 'Create from guide';
@@ -5501,8 +5549,8 @@ ${(m.answer || '').slice(0, 600)}`;
     const primaryCta = explorePrimaryCtaLabel(it);
     const primaryBtnAttr = it.publishedFileId ? `data-nav="#/file/${it.publishedFileId}"` : `data-explore-use="${it.id}"`;
     const related = [
-      ...explore.filter((x) => x.id !== it.id && x.cat === it.cat),
-      ...explore.filter((x) => x.id !== it.id && x.cat !== it.cat),
+      ...explore.filter((x) => x.id !== it.id && x.cat === it.cat && (aiEnabled || (x.cat !== 'skills' && x.type !== 'skill'))),
+      ...explore.filter((x) => x.id !== it.id && x.cat !== it.cat && (aiEnabled || (x.cat !== 'skills' && x.type !== 'skill'))),
     ].slice(0, 5);
 
     let heroHtml = '';
@@ -6056,7 +6104,7 @@ ${(m.answer || '').slice(0, 600)}`;
       lastGroup = item.group;
       return heading + searchRow(item.title, item.sub, item.icon, `data-si="${i}"`, q);
     }).join('');
-    const ask = q ? `<div class="spot-group">AI Companion</div>${searchRow(`Ask AI Companion about “${q}”`, 'Ask across workspace', kitIcon('sparkles', 18, 'tint-ai'), 'data-ask')}` : '';
+    const ask = (q && aiEnabled) ? `<div class="spot-group">AI Companion</div>${searchRow(`Ask AI Companion about “${q}”`, 'Ask across workspace', kitIcon('sparkles', 18, 'tint-ai'), 'data-ask')}` : '';
     const empty = q ? `No results for “${q}”` : 'No items';
     $('#spotBody').innerHTML = (rows || `<div class="spot-empty" role="status">${esc(empty)}</div>`) + ask;
     $('#spotBody').scrollTop = 0;
@@ -6318,7 +6366,7 @@ ${(m.answer || '').slice(0, 600)}`;
     ];
     const KINDS = [
       ['templates', 'Template', 'doc.richtext'],
-      ['skills', 'Skill', 'sparkles'],
+      ...(aiEnabled ? [['skills', 'Skill', 'sparkles']] : []),
       ['images', 'Image', 'photo'],
       ['videos', 'Video', 'play.fill'],
       ['community', 'Community', 'globe'],
@@ -7263,7 +7311,16 @@ ${(m.answer || '').slice(0, 600)}`;
 
     if (tab === 'ai') {
       return `<h2 class="settings-pane-title">AI &amp; DeepSeek</h2>
-        <div class="settings-card">
+        <div class="settings-card settings-ai-master-card">
+          <div class="settings-row-inline">
+            <div class="settings-ai-master-copy">
+              <span class="settings-ai-master-title">AI features</span>
+              <span class="settings-ai-master-sub">Show AI composer, assistant, and generation tools across Zoom Work.</span>
+            </div>
+            <button type="button" id="aiEnabledToggle" class="settings-switch" role="switch" aria-checked="${aiEnabled}" data-settings-toggle-ai aria-label="Enable AI features"></button>
+          </div>
+        </div>
+        ${aiEnabled ? `<div class="settings-card">
           <div class="settings-ai-head">
             <div class="settings-ai-id">
               <span class="settings-ai-squircle">${kitIcon('cpu', 17, 'tint-canvas')}</span>
@@ -7304,7 +7361,9 @@ ${(m.answer || '').slice(0, 600)}`;
         <div class="settings-card">
           <div class="settings-card-label">Active capabilities</div>
           <div class="settings-cap-pills">${['Canvas', 'Slides', 'Sheets', 'Webpage', 'Whiteboard', 'Ask AI'].map((c) => `<span class="settings-cap-pill">${c}</span>`).join('')}</div>
-        </div>`;
+        </div>` : `<div class="settings-card settings-ai-off-note">
+          <p>AI features are turned off for this workspace. Turn on above to restore AI Companion and generation tools.</p>
+        </div>`}`;
     }
 
     if (tab === 'account') {
@@ -7373,10 +7432,10 @@ ${(m.answer || '').slice(0, 600)}`;
           <span class="settings-row-label">Show pinned items in sidebar</span>
           <button type="button" class="settings-switch" role="switch" aria-checked="${pinnedOn}" data-settings-toggle-pinned aria-label="Show pinned items"></button>
         </div>
-        <button type="button" class="settings-nav-row" data-settings-tab="ai">
+        ${aiEnabled ? `<button type="button" class="settings-nav-row" data-settings-tab="ai">
           <span>Default AI model</span>
           <span class="settings-row-val">${isReasoner ? 'Reasoner' : 'Chat'}${kitIcon('chevron.right', 12)}</span>
-        </button>
+        </button>` : ''}
       </div>`;
   }
 
@@ -7419,7 +7478,7 @@ ${(m.answer || '').slice(0, 600)}`;
       <div class="plans-hero">
         <span class="plans-squircle">${kitIcon('sparkles', 22)}</span>
         <h2 class="plans-title">Upgrade Zoom Work</h2>
-        <p class="plans-sub">Unlimited AI Companion, shared storage, and enterprise spaces.</p>
+        <p class="plans-sub">${aiEnabled ? 'Unlimited AI Companion, shared storage, and enterprise spaces.' : 'Expand shared cloud storage, team collaboration, and enterprise controls.'}</p>
         <div class="plans-billing-wrap">
           <div class="apple-seg-tabs plans-billing-seg" data-glass="segmented" data-glass-key="plans-billing" data-lg-key="plans-billing" role="group" aria-label="Billing cycle">
             <button type="button" class="apple-seg-tab" data-plans-billing="monthly" aria-pressed="${!isAnnual}">Monthly</button>
@@ -7437,7 +7496,7 @@ ${(m.answer || '').slice(0, 600)}`;
           <div class="plan-price"><strong>${isAnnual ? '$13.33' : '$15.99'}</strong><span>/ user / mo</span></div>
           <ul class="plan-list">
             <li>${kitIcon('checkmark', 13)}<span>50 GB cloud storage</span></li>
-            <li>${kitIcon('checkmark', 13)}<span>AI Companion in Docs &amp; Meetings</span></li>
+            ${aiEnabled ? `<li>${kitIcon('checkmark', 13)}<span>AI Companion in Docs &amp; Meetings</span></li>` : ''}
             <li>${kitIcon('checkmark', 13)}<span>Unlimited Canvas, Paper, Sheets, Slides</span></li>
             <li>${kitIcon('checkmark', 13)}<span>Up to 100 meeting participants</span></li>
           </ul>
@@ -7451,7 +7510,7 @@ ${(m.answer || '').slice(0, 600)}`;
           <div class="plan-price"><strong>${isAnnual ? '$18.32' : '$21.99'}</strong><span>/ user / mo</span></div>
           <ul class="plan-list">
             <li>${kitIcon('checkmark', 13)}<span>500 GB shared team storage</span></li>
-            <li>${kitIcon('checkmark', 13)}<span>Unlimited DeepSeek AI &amp; custom skills</span></li>
+            ${aiEnabled ? `<li>${kitIcon('checkmark', 13)}<span>Unlimited DeepSeek AI &amp; custom skills</span></li>` : ''}
             <li>${kitIcon('checkmark', 13)}<span>Org-wide Explore publishing &amp; templates</span></li>
             <li>${kitIcon('checkmark', 13)}<span>SSO, audit logs, and granular sharing</span></li>
           </ul>
@@ -8191,9 +8250,10 @@ ${(m.answer || '').slice(0, 600)}`;
 
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) { dialog.close(); return; }
-    const gb = event.target.closest('[data-gallery-cat], [data-gallery-use-type], [data-gallery-preview], [data-open-contribute], [data-close-dialog], [data-open-auth], [data-auth-complete], [data-sign-out], [data-settings-tab], [data-settings-endpoint], [data-ai-reset-url], [data-settings-toggle-pinned], [data-share-draft-role], [data-share-toggle-role], [data-share-remove], [data-share-link-mode], [data-share-copy], [data-plans-billing], [data-select-plan]');
+    const gb = event.target.closest('[data-gallery-cat], [data-gallery-use-type], [data-gallery-preview], [data-open-contribute], [data-close-dialog], [data-open-auth], [data-auth-complete], [data-sign-out], [data-settings-tab], [data-settings-endpoint], [data-ai-reset-url], [data-settings-toggle-pinned], [data-settings-toggle-ai], [data-share-draft-role], [data-share-toggle-role], [data-share-remove], [data-share-link-mode], [data-share-copy], [data-plans-billing], [data-select-plan]');
     if (gb) {
       const gd = gb.dataset;
+      if (gd.settingsToggleAi !== undefined) { setAiEnabled(!aiEnabled); return; }
       if (gd.closeDialog !== undefined) { dialog.close(); return; }
       if (gd.openContribute !== undefined) { openContributeModal(gd.openContribute || 'templates'); return; }
       if (gd.openAuth) { openAuthModal({ mode: gd.openAuth }); return; }
@@ -8469,6 +8529,7 @@ ${(m.answer || '').slice(0, 600)}`;
   }
 
   applyAuthState();
+  applyAiState();
   window.LiquidGlass?.init();
   renderPinned();
   Object.keys(navGroups).forEach(renderNavGroup);
