@@ -997,7 +997,7 @@
         ? `<div class="cont-surface">${allFiles.map((f) => `<div class="cont-activity">${av(f.mine ? 'S. Bixing' : f.owner, 34)}<div class="cont-activity-text"><span><strong>${f.mine ? 'You' : esc(f.owner)}</strong> edited</span><button type="button" class="file-title-link" data-nav="#/file/${f.id}">${fileIcon(f.type, 18)}<span>${esc(f.name)}</span></button></div><span class="cont-row-time">${esc(f.updated)}</span></div>`).join('')}</div>`
         : '<div class="empty"><span>No activity yet</span></div>';
     }
-    return `<div class="page container-page">
+    return `<div class="page container-page has-back">
       <button type="button" class="apple-back" data-nav="#/${kind === 'space' ? 'spaces' : 'folders'}">${kitIcon('chevron.left', 13)}<span>${kind === 'space' ? 'Spaces' : 'Shared folders'}</span></button>
       <div class="page-head">
         <div class="container-head-info">
@@ -1242,7 +1242,7 @@
     const related = files.filter((f) => f.meetingId === id);
     const tRes = transcriptRowsHtml(m, playable, transcriptQuery);
 
-    return `<div class="page meeting-detail" data-meeting-id="${id}" data-meeting-playable="${playable}">
+    return `<div class="page meeting-detail has-back" data-meeting-id="${id}" data-meeting-playable="${playable}">
       <button type="button" class="apple-back" data-nav="#/meetings">${kitIcon('chevron.left', 13)}<span>Meetings</span></button>
       <div class="page-head meeting-detail-head">
         <div>
@@ -1968,9 +1968,9 @@
       tabBody = `<div class="ex-templates-grid">${filteredItems.map((item) => exploreCard(item)).join('')}</div>`;
     }
 
-    return `<div class="${embedded ? 'creator-embedded' : 'page'} creator-page" data-creator-slug="${esc(cr.slug)}">
+    return `<div class="${embedded ? 'creator-embedded' : 'page has-back'} creator-page" data-creator-slug="${esc(cr.slug)}">
       ${embedded ? '' : `<div class="creator-back-row">
-        <button type="button" class="creator-back-btn" data-nav="#/explore">${kitIcon('chevron.left', 13)}<span>Explore</span></button>
+        <button type="button" class="apple-back" data-nav="#/explore">${kitIcon('chevron.left', 13)}<span>Explore</span></button>
       </div>`}
       <div class="creator-banner">
         <img class="cover-img" src="${esc(cr.banner)}" alt="" draggable="false" />
@@ -5422,29 +5422,29 @@ ${(m.answer || '').slice(0, 600)}`;
     const hasFeatures = Boolean(it.keyFeatures?.length);
     const hasHowTo = Boolean(it.howToUse?.length);
 
-    return `<div class="page ex-detail-page" data-detail-id="${it.id}">
+    return `<div class="page ex-detail-page has-back" data-detail-id="${it.id}">
       <div class="ex-detail-topnav">
-        <button type="button" class="creator-back-btn" data-nav="${esc(exploreDetailBack.href)}">${kitIcon('chevron.left', 13)}<span>${esc(exploreDetailBack.label)}</span></button>
+        <button type="button" class="apple-back" data-nav="${esc(exploreDetailBack.href)}">${kitIcon('chevron.left', 13)}<span>${esc(exploreDetailBack.label)}</span></button>
         <span class="ex-detail-cat-chip">${esc(exploreCategoryChip(it))}</span>
       </div>
 
+      <header class="ex-detail-header">
+        <h1 class="ex-detail-title">${esc(title)}</h1>
+        <div class="ex-detail-byline">
+          <button type="button" class="ex-author-btn" data-creator-nav="${esc(slug)}">
+            ${slug === 's-bixing' ? `<img class="ex-detail-av-img" src="assets/avatar.png" width="24" height="24" alt="" />` : av(it.author, 24)}
+            <span class="ex-detail-author-name">${esc(it.author)}</span>
+          </button>
+          ${cr.verified ? kitIcon('checkmark.circle.fill', 14, 'tint-canvas') : ''}
+          <span class="ex-scope-tag${it.scope === 'public' ? ' is-public' : ''}">${it.scope === 'org' ? 'Org' : 'Public'}</span>
+          <span class="creator-dot">·</span>
+          <span class="ex-detail-views" data-explore-views="${it.id}" data-views-suffix="1">${esc(views)} views</span>
+          ${it.published ? `<span class="creator-dot">·</span><span>${esc(it.published)}</span>` : ''}
+        </div>
+      </header>
+
       <div class="ex-detail-grid">
         <main class="ex-detail-main">
-          <header class="ex-detail-header">
-            <h1 class="ex-detail-title">${esc(title)}</h1>
-            <div class="ex-detail-byline">
-              <button type="button" class="ex-author-btn" data-creator-nav="${esc(slug)}">
-                ${slug === 's-bixing' ? `<img class="ex-detail-av-img" src="assets/avatar.png" width="24" height="24" alt="" />` : av(it.author, 24)}
-                <span class="ex-detail-author-name">${esc(it.author)}</span>
-              </button>
-              ${cr.verified ? kitIcon('checkmark.circle.fill', 14, 'tint-canvas') : ''}
-              <span class="ex-scope-tag${it.scope === 'public' ? ' is-public' : ''}">${it.scope === 'org' ? 'Org' : 'Public'}</span>
-              <span class="creator-dot">·</span>
-              <span class="ex-detail-views" data-explore-views="${it.id}" data-views-suffix="1">${esc(views)} views</span>
-              ${it.published ? `<span class="creator-dot">·</span><span>${esc(it.published)}</span>` : ''}
-            </div>
-          </header>
-
           ${heroHtml}
 
           <div class="ex-detail-actions">

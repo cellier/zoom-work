@@ -9172,3 +9172,47 @@ dialog.work-dialog.is-plans-modal {
   font-size: 14px;
   border-radius: 12px;
 }
+
+
+/* ============================================================================
+   Wave 24 — Optical Alignment: Detail Header/Rail & Back-Link ↔ Topbar-Right
+   ============================================================================ */
+.page.has-back {
+  padding-top: 14px !important;
+}
+.page.has-back > .apple-back,
+.page.has-back .ex-detail-topnav,
+.page.has-back .creator-back-row {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0 !important;
+  margin-bottom: 18px !important;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.page.has-back .ex-detail-topnav {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.page.has-back .ex-detail-topnav .apple-back,
+.page.has-back .creator-back-row .apple-back {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  margin: 0 !important;
+}
+/* Collapsed sidebar clearance so back link never overlaps #expandCluster */
+.app.collapsed .page.has-back > .apple-back,
+.app.collapsed .page.has-back .ex-detail-topnav,
+.app.collapsed .page.has-back .creator-back-row {
+  margin-left: 128px;
+}
+/* Explore Item Detail header above 2-column grid so Hero Stage top === Right Rail top */
+.ex-detail-header {
+  margin-bottom: 20px;
+}
+.ex-detail-rail {
+  top: 72px;
+}
