@@ -10665,3 +10665,31 @@ html.theme-transitioning .collapsed-rail {
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
+
+
+/* ============================================================================
+   Wave 33 — Chat Detail Floating Back Pill & Left-Docked Notification Takeover
+   ============================================================================ */
+#floatingBackLabel {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistant-page {
+  padding-top: 72px !important;
+}
+.notif-panel {
+  top: 12px !important;
+  left: 12px !important;
+  bottom: 12px !important;
+  z-index: 48;
+}
+.app.notif-open #expandCluster,
+.app.notif-open #collapsedRail,
+.app.notif-open #nav,
+.app.notif-open #floatingBackBtn {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 160ms ease !important;
+}

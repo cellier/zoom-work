@@ -4422,6 +4422,9 @@
       setFloatingBack('#/spaces', 'Spaces');
     } else if (r === 'folder' && !signedOut) {
       setFloatingBack('#/folders', 'Shared folders');
+    } else if (r === 'assistant' && id) {
+      const th = aiHistory.find((q) => q.id === id);
+      setFloatingBack('#/', th ? (th.title || th.messages[0]?.question || 'AI Companion') : 'Home');
     } else if (r === 'meeting' && !signedOut) {
       setFloatingBack('#/meetings', 'Meetings');
     } else {
@@ -5784,7 +5787,7 @@ ${(m.answer || '').slice(0, 600)}`;
       if (railEl) refreshGlass(railEl);
     }
     if (notifPanel && notifPanel.classList.contains('open')) {
-      notifPanel.style.left = collapsed ? (window.innerWidth > 760 ? '96px' : '16px') : `${$('#nav').offsetWidth + 22}px`;
+      notifPanel.style.left = '12px';
     }
 
     if (!fromRects || fromRects.some((r) => r.width === 0 || r.height === 0)) return;
@@ -5897,7 +5900,7 @@ ${(m.answer || '').slice(0, 600)}`;
     navResize.setAttribute('aria-valuemax', String(max));
     navResize.setAttribute('aria-valuenow', String(shown));
     if (notifPanel.classList.contains('open')) {
-      notifPanel.style.left = app.classList.contains('collapsed') ? (window.innerWidth > 760 ? '96px' : '16px') : `${shown + 22}px`;
+      notifPanel.style.left = '12px';
     }
     return shown;
   }
@@ -6066,15 +6069,17 @@ ${(m.answer || '').slice(0, 600)}`;
     closeSpot();
     closePopover();
     renderNotif();
+    app.classList.add('notif-open');
     notifPanel.classList.add('open');
     notifScrim.classList.add('open');
     const trigger = $('#notifNav');
     trigger.classList.add('active');
     trigger.setAttribute('aria-expanded', 'true');
-    notifPanel.style.left = app.classList.contains('collapsed') ? (window.innerWidth > 760 ? '96px' : '16px') : `${$('#nav').offsetWidth + 22}px`;
+    notifPanel.style.left = '12px';
     requestAnimationFrame(() => $('#closeNotif', notifPanel)?.focus());
   }
   function closeNotif(restoreFocus = false) {
+    app.classList.remove('notif-open');
     if (!notifPanel.classList.contains('open')) return;
     notifPanel.classList.remove('open');
     notifScrim.classList.remove('open');
@@ -7100,15 +7105,6 @@ ${(m.answer || '').slice(0, 600)}`;
     const title = thread.title || thread.messages[0]?.question || 'AI Companion';
     const lastIdx = thread.messages.length - 1;
     return `<div class="page assistant-page">
-      <div class="chat-topbar">
-        <button type="button" class="chat-back-btn" data-nav="#/" aria-label="Back to Home">
-          ${kitIcon('chevron.left', 15)}
-          <span class="chat-top-title">${esc(title)}</span>
-        </button>
-        <div class="chat-top-actions">
-          <button type="button" class="chat-new-pill" data-new-chat>${kitIcon('square.and.pencil', 14)}<span>New chat</span></button>
-        </div>
-      </div>
       <div class="assistant-conversation">${thread.messages.map((m, i) => {
         const { question, sources = [], answer = '', createdFile = null, streaming = false, running = false, stopped = false, error = '', feedback = '' } = m;
         const isLive = Boolean(streaming || running);
