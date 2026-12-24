@@ -1002,8 +1002,7 @@
         ? `<div class="cont-surface">${allFiles.map((f) => `<div class="cont-activity">${av(f.mine ? 'S. Bixing' : f.owner, 34)}<div class="cont-activity-text"><span><strong>${f.mine ? 'You' : esc(f.owner)}</strong> edited</span><button type="button" class="file-title-link" data-nav="#/file/${f.id}">${fileIcon(f.type, 18)}<span>${esc(f.name)}</span></button></div><span class="cont-row-time">${esc(f.updated)}</span></div>`).join('')}</div>`
         : '<div class="empty"><span>No activity yet</span></div>';
     }
-    return `<div class="page container-page has-back">
-      <button type="button" class="apple-back" data-nav="#/${kind === 'space' ? 'spaces' : 'folders'}">${kitIcon('chevron.left', 13)}<span>${kind === 'space' ? 'Spaces' : 'Shared folders'}</span></button>
+    return `<div class="page container-page">
       <div class="page-head">
         <div class="container-head-info">
           ${fileIcon(kind, 48, 'container-icon')}
@@ -1252,8 +1251,7 @@
     const related = files.filter((f) => f.meetingId === id);
     const tRes = transcriptRowsHtml(m, playable, transcriptQuery);
 
-    return `<div class="page meeting-detail has-back" data-meeting-id="${id}" data-meeting-playable="${playable}">
-      <button type="button" class="apple-back" data-nav="#/meetings">${kitIcon('chevron.left', 13)}<span>Meetings</span></button>
+    return `<div class="page meeting-detail" data-meeting-id="${id}" data-meeting-playable="${playable}">
       <div class="page-head meeting-detail-head">
         <div>
           <h1 class="page-title">${esc(m.title)}</h1>
@@ -1978,10 +1976,7 @@
       tabBody = `<div class="ex-templates-grid">${filteredItems.map((item) => exploreCard(item)).join('')}</div>`;
     }
 
-    return `<div class="${embedded ? 'creator-embedded' : 'page has-back'} creator-page" data-creator-slug="${esc(cr.slug)}">
-      ${embedded ? '' : `<div class="creator-back-row">
-        <button type="button" class="apple-back" data-nav="#/explore">${kitIcon('chevron.left', 13)}<span>Explore</span></button>
-      </div>`}
+    return `<div class="${embedded ? 'creator-embedded' : 'page'} creator-page" data-creator-slug="${esc(cr.slug)}">
       <div class="creator-banner">
         <img class="cover-img" src="${esc(cr.banner)}" alt="" draggable="false" />
         <div class="creator-banner-scrim"></div>
@@ -3966,12 +3961,7 @@
       lastTs: 0,
     };
 
-    return `<div class="page watch-page has-back" data-watch-id="${item.id}">
-      <div class="ex-detail-topnav">
-        <button type="button" class="apple-back" data-nav="${esc(exploreDetailBack.href)}">${kitIcon('chevron.left', 13)}<span>${esc(exploreDetailBack.label)}</span></button>
-        <span class="ex-detail-cat-chip watch-voice-chip">${fileIcon('slides', 16)}<span>Voice Slides</span></span>
-      </div>
-
+    return `<div class="page watch-page" data-watch-id="${item.id}">
       <header class="watch-header">
         <div class="watch-header-left">
           <h1 class="watch-title">${esc(title)}</h1>
@@ -4296,6 +4286,20 @@
     return { parts: path.split('/').filter(Boolean), params: new URLSearchParams(qs || '') };
   }
 
+  function setFloatingBack(href, label) {
+    const btn = $('#floatingBackBtn');
+    const lbl = $('#floatingBackLabel');
+    if (!btn) return;
+    if (!href) {
+      btn.hidden = true;
+      return;
+    }
+    btn.setAttribute('href', href);
+    if (lbl) lbl.textContent = label || 'Back';
+    btn.hidden = false;
+    refreshGlass(btn);
+  }
+
   function route() {
     const { parts, params } = parseHash();
     const [r, id] = parts;
@@ -4353,6 +4357,20 @@
     }
 
     const scroll = view.scrollTop;
+    // Sync top-level floating macOS 27 Liquid Glass Back Pill
+    if (r === 'watch' || (r === 'explore' && parts[1] === 'item' && parts[2])) {
+      setFloatingBack(exploreDetailBack.href, exploreDetailBack.label);
+    } else if (r === 'creator') {
+      setFloatingBack('#/explore', 'Explore');
+    } else if (r === 'space' && !signedOut) {
+      setFloatingBack('#/spaces', 'Spaces');
+    } else if (r === 'folder' && !signedOut) {
+      setFloatingBack('#/folders', 'Shared folders');
+    } else if (r === 'meeting' && !signedOut) {
+      setFloatingBack('#/meetings', 'Meetings');
+    } else {
+      setFloatingBack(null);
+    }
     const sameRoute = view.dataset.route === location.hash;
     view.innerHTML = html;
     view.dataset.route = location.hash;
@@ -5511,12 +5529,7 @@ ${(m.answer || '').slice(0, 600)}`;
     const hasFeatures = Boolean(it.keyFeatures?.length);
     const hasHowTo = Boolean(it.howToUse?.length);
 
-    return `<div class="page ex-detail-page has-back" data-detail-id="${it.id}">
-      <div class="ex-detail-topnav">
-        <button type="button" class="apple-back" data-nav="${esc(exploreDetailBack.href)}">${kitIcon('chevron.left', 13)}<span>${esc(exploreDetailBack.label)}</span></button>
-        <span class="ex-detail-cat-chip">${esc(exploreCategoryChip(it))}</span>
-      </div>
-
+    return `<div class="page ex-detail-page" data-detail-id="${it.id}">
       <header class="ex-detail-header">
         <h1 class="ex-detail-title">${esc(title)}</h1>
         <div class="ex-detail-byline">

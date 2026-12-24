@@ -9969,3 +9969,56 @@ dialog.work-dialog.is-plans-modal {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+
+/* ============================================================================
+   Wave 27 — Floating macOS 27 Liquid Glass Back Pill (#floatingBackBtn)
+   ============================================================================ */
+.floating-back-pill {
+  position: fixed;
+  top: 14px;
+  left: calc(var(--nav-w) + 28px);
+  height: 40px;
+  border-radius: 999px;
+  padding: 0 16px 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-primary) !important;
+  text-decoration: none !important;
+  z-index: 35;
+  backface-visibility: hidden;
+  transition: left 400ms var(--ease-nav-content), transform 140ms ease, opacity 180ms ease;
+}
+.floating-back-pill zk-icon {
+  color: var(--ink-primary) !important;
+}
+.floating-back-pill:hover {
+  color: var(--ink-primary) !important;
+}
+.floating-back-pill:active {
+  transform: scale(0.97);
+}
+.floating-back-pill[hidden],
+.app.editor-mode .floating-back-pill {
+  display: none !important;
+}
+.app.collapsed .floating-back-pill {
+  left: 144px;
+}
+.app.nav-dragging .floating-back-pill {
+  transition: none !important;
+}
+@media (max-width: 760px) {
+  .floating-back-pill {
+    left: 140px;
+  }
+}
+/* Universal 68px top rhythm for all detail pages now that back pill floats */
+.watch-page,
+.ex-detail-page,
+.creator-page:not(.creator-embedded) {
+  padding-top: 68px !important;
+}
