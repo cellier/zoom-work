@@ -1310,12 +1310,64 @@ window.PiHarness = (() => {
     });
   }
 
+  function extractCleanHtml(raw, { streaming = false } = {}) {
+    let s = String(raw ?? '').replace(/\r\n?/g, '\n');
+    if (!s.trim()) return '';
+
+    // 1. Extract from fenced markdown code block (closed or unclosed while streaming)
+    const closedFence = s.match(/```(?:html|htm|xml)?\s*\n?([\s\S]*?)```/i);
+    if (closedFence) {
+      s = closedFence[1];
+    } else {
+      const openFence = s.match(/```(?:html|htm|xml)?\s*\n?([\s\S]*)$/i);
+      if (openFence) {
+        s = openFence[1];
+      }
+    }
+
+    s = s.trimStart();
+    if (streaming) {
+      // Strip trailing partial markdown fence markers while streaming
+      s = s.replace(/`{1,3}\s*$/, '');
+    } else {
+      s = s.replace(/^```(?:html|htm|xml)?\s*/i, '').replace(/\s*```\s*$/, '');
+    }
+
+    // 2. If full HTML document exists, slice strictly from <!DOCTYPE or <html to </html>
+    const docMatch = /(?:<!doctype\s+html[^>]*>|<html\b[^>]*>)/i.exec(s);
+    if (docMatch) {
+      s = s.slice(docMatch.index);
+      const endHtml = /<\/html\s*>/i.exec(s);
+      if (endHtml) {
+        s = s.slice(0, endHtml.index + endHtml[0].length);
+      } else if (streaming) {
+        // Trim any half-typed trailing tag so preview/code never breaks mid-tag
+        s = s.replace(/<[^>]*$/, '');
+      }
+      return s.trim();
+    }
+
+    // 3. Otherwise look for a clean HTML fragment starting at a structural tag
+    const fragMatch = /<(?:head|body|style|header|nav|main|section|article|div|h[1-6]|p|form|table|ul|ol|figure|footer|svg)\b/i.exec(s);
+    if (fragMatch) {
+      s = s.slice(fragMatch.index);
+      if (streaming) {
+        s = s.replace(/<[^>]*$/, '');
+      }
+      return s.trim();
+    }
+
+    // 4. While streaming, never leak leading conversational prose before HTML starts
+    return streaming ? '' : '';
+  }
+
   function normalizeWebpageHtml(html, title, fallbackBody = '') {
-    let s = String(html ?? '').trim();
-    // Strip outer markdown code fence if a model wrapped it
-    const fence = s.match(/^```(?:html)?\s*([\s\S]*?)```$/i);
-    if (fence) s = fence[1].trim();
-    if (!s) return buildLocalWebpageHtml(title || 'Zoom Work Page', fallbackBody);
+    let s = extractCleanHtml(html, { streaming: false });
+    if (!s) {
+      const rawTrim = String(html ?? '').trim();
+      // If caller explicitly passed plain non-HTML text with no tags, build rich local page from it
+      return buildLocalWebpageHtml(title || 'Zoom Work Page', fallbackBody || rawTrim);
+    }
     if (!/<html[\s>]/i.test(s) && !/<!doctype\s+html/i.test(s)) {
       s = `<!DOCTYPE html>
 <html lang="en">
@@ -1768,8 +1820,9 @@ ${CLOSE_STYLE}
       },
       async execute(args, ctx) {
         const title = String(args.title || titleFromPrompt(ctx.prompt, 'Webpage')).trim();
+        const rawHtml = args.html || args.content || '';
         const content = normalizeContent('webpage', {
-          html: args.html,
+          html: extractCleanHtml(rawHtml, { streaming: false }) || rawHtml,
           sources: ctx.sources.length ? ctx.sources : undefined,
         }, title);
         const file = getAdapter().createFile('webpage', title, content, ctx.extraFileProps || {});
@@ -1903,20 +1956,32 @@ ${CLOSE_STYLE}
             ];
           }
         } else if (active.type === 'webpage') {
-          if (args.html) {
-            nextContent = normalizeContent('webpage', { html: args.html, sources: curContent.sources }, args.name || active.name);
+          const rawWeb = args.html || args.content || '';
+          const cleanedWeb = extractCleanHtml(rawWeb, { streaming: false });
+          if (cleanedWeb) {
+            nextContent = normalizeContent('webpage', { html: cleanedWeb, sources: curContent.sources }, args.name || active.name);
           }
         } else if (active.type === 'sheets' || active.type === 'table') {
+          const hasTabular = Array.isArray(args.rows) || Array.isArray(args.columns);
           const mergedCells = args.replaceCells
             ? (args.cells || {})
             : { ...(curContent.cells || {}), ...(args.cells || {}) };
           nextContent = normalizeSheetContent({
             cells: mergedCells,
-            rows: curContent.rows,
+            rows: Array.isArray(args.rows) ? args.rows : curContent.rows,
             cols: curContent.cols,
-            columns: curContent.columns,
+            columns: Array.isArray(args.columns) ? args.columns : curContent.columns,
             sources: curContent.sources,
           });
+          if (hasTabular && !args.replaceCells && curContent.cells) {
+            nextContent = normalizeSheetContent({
+              cells: { ...curContent.cells, ...nextContent.cells },
+              rows: Math.max(curContent.rows || 24, nextContent.rows || 24),
+              cols: Math.max(curContent.cols || 8, nextContent.cols || 8),
+              columns: nextContent.columns || curContent.columns,
+              sources: curContent.sources,
+            });
+          }
         } else if (active.type === 'whiteboard' || active.type === 'diagram') {
           if (Array.isArray(args.notes)) {
             nextContent.notes = normalizeNotes(args.notes);
@@ -1936,8 +2001,10 @@ ${CLOSE_STYLE}
         } else {
           // Document: canvas, paper, notes
           let nextHtml = curContent.html;
-          if (args.html) {
-            nextHtml = sanitizeDocHtml(args.html);
+          const rawDocHtml = args.html || args.content || '';
+          if (rawDocHtml) {
+            const unfenced = String(rawDocHtml).replace(/^```(?:html)?\s*\n?/i, '').replace(/\n?\s*```\s*$/, '');
+            nextHtml = sanitizeDocHtml(unfenced);
           } else if (args.replacement && ctx.selection) {
             const cleanRep = sanitizeDocHtml(args.replacement);
             const escapedSel = escHtml(ctx.selection);
@@ -3968,19 +4035,20 @@ ${CLOSE_STYLE}
   }
 
   function parseHeaderAndBody(raw, headerPrefix) {
-    const str = String(raw || '');
-    const sepIdx = str.indexOf('\n---');
-    const re = new RegExp(`^\\s*${headerPrefix}\\s*:\\s*(.+)`, 'im');
-    if (sepIdx >= 0) {
-      const head = str.slice(0, sepIdx);
-      const body = str.slice(sepIdx).replace(/^\n---+\s*\n?/, '');
+    const str = String(raw || '').replace(/\r\n?/g, '\n');
+    const sepMatch = /\n[ \t]*---+[ \t]*(?:\n|$)/.exec(str);
+    const re = new RegExp(`^\\s*(?:\\*\\*)?${headerPrefix}(?:\\*\\*)?\\s*:\\s*(.+)`, 'im');
+    if (sepMatch) {
+      const head = str.slice(0, sepMatch.index);
+      const body = str.slice(sepMatch.index + sepMatch[0].length);
       const m = re.exec(head);
-      return { hasSep: true, headerVal: m ? m[1].trim() : '', body };
+      return { hasSep: true, headerVal: m ? m[1].replace(/\*\*$/g, '').trim() : '', body };
     }
     const m = re.exec(str);
     if (m && str.includes('\n')) {
-      const afterFirstLine = str.slice(str.indexOf('\n') + 1);
-      return { hasSep: false, headerVal: m[1].trim(), body: afterFirstLine };
+      const lineEnd = str.indexOf('\n', m.index);
+      const afterLine = lineEnd >= 0 ? str.slice(lineEnd + 1) : '';
+      return { hasSep: false, headerVal: m[1].replace(/\*\*$/g, '').trim(), body: afterLine };
     }
     return { hasSep: false, headerVal: '', body: str };
   }
@@ -4146,6 +4214,9 @@ ${CLOSE_STYLE}
         builtSlides[i] = target;
         pushSlideFrame(1);
       }
+      if (!slides.length) {
+        reportChunk({ content: finalContent, progress: 1, activeSlideIdx: 0 });
+      }
     } else if (docType === 'sheets' || docType === 'table') {
       const targetCells = finalContent.cells || {};
       const entries = Object.entries(targetCells).sort((a, b) => {
@@ -4183,6 +4254,9 @@ ${CLOSE_STYLE}
           }
         }
       }
+      if (!entries.length) {
+        reportChunk({ content: finalContent, evaluated: evalSheet(finalContent.cells || {}), progress: 1 });
+      }
     } else if (docType === 'webpage') {
       const fullHtml = finalContent.html || '';
       if (instant) {
@@ -4191,11 +4265,15 @@ ${CLOSE_STYLE}
         const frames = Math.min(36, Math.max(14, Math.ceil(fullHtml.length / 220)));
         const step = Math.max(60, Math.ceil(fullHtml.length / frames));
         let frameIdx = 0;
+        let lastPreviewAt = Date.now();
         for (let pos = step; pos < fullHtml.length; pos += step) {
           checkAborted(signal);
           frameIdx++;
           const slice = fullHtml.slice(0, pos);
-          const previewReady = /(<\/style>|<\/header>|<\/section>|<\/main>)/i.test(slice.slice(-step - 20)) || frameIdx % 6 === 0;
+          const now = Date.now();
+          const boundaryHit = /(<\/style>|<\/head>|<\/header>|<\/section>|<\/main>|<\/body>|<\/html>)/i.test(slice.slice(-step - 24));
+          const previewReady = boundaryHit || (now - lastPreviewAt >= 300) || frameIdx % 6 === 0;
+          if (previewReady) lastPreviewAt = now;
           reportChunk({
             content: { html: slice, body: stripHtml(slice).slice(0, 1200), sources: finalContent.sources },
             progress: Number(Math.min(0.98, pos / Math.max(1, fullHtml.length)).toFixed(3)),
@@ -4235,6 +4313,9 @@ ${CLOSE_STYLE}
           await sleep(20, signal);
         }
         builtNotes[i] = target;
+      }
+      if (!notes.length) {
+        reportChunk({ content: finalContent, progress: 1, activeNoteIdx: 0 });
       }
     } else {
       // Canvas / Paper / Notes — tag-balanced character-by-character HTML streaming!
@@ -4519,6 +4600,7 @@ ${CLOSE_STYLE}
             let docStarted = false;
             let liveFrameCount = 0;
             let lastTitleEmitted = '';
+            let lastPreviewAt = 0;
 
             const turnResult = await streamDeepSeekTurn({
               config,
@@ -4545,19 +4627,24 @@ ${CLOSE_STYLE}
                     }
                     emit({ type: 'doc_title_delta', title });
                   }
-                  if (parsed.hasSep || (!/^\s*TITLE\s*:/i.test(text) && text.length > 18)) {
-                    if (!docStarted) {
-                      docStarted = true;
-                      emit({ type: 'doc_stream_start', docType, title });
-                      emit({ type: 'doc_title_delta', title });
-                    }
-                    liveFrameCount++;
+                  if (parsed.hasSep || (!/^\s*(?:\*\*)?TITLE(?:\*\*)?\s*:/i.test(text) && text.length > 18)) {
                     const bodyRaw = parsed.body.trimStart();
                     if (bodyRaw) {
                       if (docType === 'webpage') {
-                        const cleanedWeb = bodyRaw.replace(/^```(?:html)?\s*/i, '');
+                        const cleanedWeb = extractCleanHtml(bodyRaw, { streaming: true });
+                        if (!cleanedWeb) return;
+                        if (!docStarted) {
+                          docStarted = true;
+                          emit({ type: 'doc_stream_start', docType, title });
+                          emit({ type: 'doc_title_delta', title });
+                        }
+                        liveFrameCount++;
                         partialContent = { html: cleanedWeb, body: stripHtml(cleanedWeb).slice(0, 1200), sources: sources.length ? sources : undefined };
-                        const previewReady = /(<\/style>|<\/header>|<\/section>|<\/main>)/i.test(delta) || liveFrameCount % 8 === 0;
+                        const now = Date.now();
+                        const recentWindow = cleanedWeb.slice(-(delta.length + 24));
+                        const boundaryHit = /(<\/style>|<\/head>|<\/header>|<\/section>|<\/main>|<\/body>|<\/html>)/i.test(recentWindow);
+                        const previewReady = cleanedWeb.length >= 40 && (boundaryHit || lastPreviewAt === 0 || (now - lastPreviewAt >= 300));
+                        if (previewReady) lastPreviewAt = now;
                         emit({
                           type: 'doc_chunk',
                           docType,
@@ -4569,6 +4656,12 @@ ${CLOSE_STYLE}
                       } else {
                         const balanced = balancePartialLiveHtml(bodyRaw);
                         if (balanced) {
+                          if (!docStarted) {
+                            docStarted = true;
+                            emit({ type: 'doc_stream_start', docType, title });
+                            emit({ type: 'doc_title_delta', title });
+                          }
+                          liveFrameCount++;
                           partialContent = { html: balanced, body: stripHtml(balanced), sources: sources.length ? sources : undefined };
                           emit({
                             type: 'doc_chunk',
@@ -4588,11 +4681,16 @@ ${CLOSE_STYLE}
             endThink();
             if (turnResult.reasoning) reasoning = turnResult.reasoning;
 
-            // Handle case where a mock server responded with tool_calls instead of direct content
-            if (!turnResult.text && turnResult.toolCalls?.length) {
+            // Prioritize tool_calls if returned (even alongside brief preamble text!)
+            if (turnResult.toolCalls?.length) {
               const tcArgs = safeParseJson(turnResult.toolCalls[0].function.arguments || '{}') || {};
               if (tcArgs.title) title = String(tcArgs.title);
-              finalContent = normalizeContent(docType, { html: tcArgs.html, body: tcArgs.body, sources: sources.length ? sources : undefined }, title);
+              const rawToolHtml = tcArgs.html || tcArgs.content || '';
+              finalContent = normalizeContent(docType, {
+                html: docType === 'webpage' ? (extractCleanHtml(rawToolHtml, { streaming: false }) || rawToolHtml) : rawToolHtml,
+                body: tcArgs.body,
+                sources: sources.length ? sources : undefined,
+              }, title);
               const streamed = await streamArtifactChunks(docType, title, finalContent, {
                 signal: controller.signal,
                 instant,
@@ -4605,15 +4703,20 @@ ${CLOSE_STYLE}
               summary = streamed.summary;
               suggestions = streamed.suggestions;
             } else {
-              const parsed = parseHeaderAndBody(turnResult.text || '', 'TITLE');
-              if (parsed.headerVal) title = parsed.headerVal;
+              const rawText = turnResult.text || '';
+              const maybeJson = /^\s*(?:```json\s*)?\{/i.test(rawText) ? safeParseJson(rawText) : null;
+              const parsed = parseHeaderAndBody(rawText, 'TITLE');
+              if (maybeJson?.title) title = String(maybeJson.title).trim();
+              else if (parsed.headerVal) title = parsed.headerVal;
               if (!docStarted) {
                 emit({ type: 'doc_stream_start', docType, title });
                 emit({ type: 'doc_title_delta', title });
               }
-              const rawBody = parsed.body.trim();
+              const rawBody = (maybeJson && (maybeJson.html || maybeJson.content))
+                ? String(maybeJson.html || maybeJson.content)
+                : parsed.body.trim();
               finalContent = docType === 'webpage'
-                ? normalizeContent('webpage', { html: rawBody, sources: sources.length ? sources : undefined }, title)
+                ? normalizeContent('webpage', { html: extractCleanHtml(rawBody, { streaming: false }) || rawBody, sources: sources.length ? sources : undefined }, title)
                 : normalizeContent(docType, { html: balancePartialLiveHtml(rawBody) || markdownToDocHtml(rawBody), sources: sources.length ? sources : undefined }, title);
               emit({
                 type: 'doc_chunk',
@@ -4881,6 +4984,7 @@ ${CLOSE_STYLE}
 
             let docStarted = false;
             let liveFrames = 0;
+            let lastPreviewAt = 0;
 
             const turnResult = await streamDeepSeekTurn({
               config,
@@ -4896,28 +5000,39 @@ ${CLOSE_STYLE}
                   endThink();
                   const parsed = parseHeaderAndBody(text, 'REPLY');
                   if (parsed.headerVal) reply = parsed.headerVal;
-                  if (parsed.hasSep || (!/^\s*REPLY\s*:/i.test(text) && text.length > 20)) {
-                    if (!docStarted) {
-                      docStarted = true;
-                      emit({ type: 'doc_stream_start', docType, title });
-                    }
-                    liveFrames++;
+                  if (parsed.hasSep || (!/^\s*(?:\*\*)?REPLY(?:\*\*)?\s*:/i.test(text) && text.length > 20)) {
                     const bodyRaw = parsed.body.trimStart();
                     if (bodyRaw) {
                       if (docType === 'webpage') {
-                        const cleanWeb = bodyRaw.replace(/^```(?:html)?\s*/i, '');
+                        const cleanWeb = extractCleanHtml(bodyRaw, { streaming: true });
+                        if (!cleanWeb) return;
+                        if (!docStarted) {
+                          docStarted = true;
+                          emit({ type: 'doc_stream_start', docType, title });
+                        }
+                        liveFrames++;
                         partialContent = { html: cleanWeb, body: stripHtml(cleanWeb).slice(0, 1200), sources: baseContent.sources };
+                        const now = Date.now();
+                        const recentWindow = cleanWeb.slice(-(delta.length + 24));
+                        const boundaryHit = /(<\/style>|<\/head>|<\/header>|<\/section>|<\/main>|<\/body>|<\/html>)/i.test(recentWindow);
+                        const previewReady = cleanWeb.length >= 40 && (boundaryHit || lastPreviewAt === 0 || (now - lastPreviewAt >= 300));
+                        if (previewReady) lastPreviewAt = now;
                         emit({
                           type: 'doc_chunk',
                           docType,
                           mode: 'replace',
                           content: partialContent,
                           progress: Math.min(0.95, 0.1 + liveFrames * 0.015),
-                          previewReady: /(<\/style>|<\/section>|<\/main>)/i.test(delta) || liveFrames % 8 === 0,
+                          previewReady,
                         });
                       } else {
                         const balanced = balancePartialLiveHtml(bodyRaw);
                         if (balanced) {
+                          if (!docStarted) {
+                            docStarted = true;
+                            emit({ type: 'doc_stream_start', docType, title });
+                          }
+                          liveFrames++;
                           partialContent = { html: balanced, body: stripHtml(balanced), sources: baseContent.sources };
                           emit({
                             type: 'doc_chunk',
@@ -4937,10 +5052,15 @@ ${CLOSE_STYLE}
             endThink();
             if (turnResult.reasoning) reasoning = turnResult.reasoning;
 
-            if (!turnResult.text && turnResult.toolCalls?.length) {
+            // Prioritize tool_calls if returned (even if accompanied by brief preamble text!)
+            if (turnResult.toolCalls?.length) {
               const tcArgs = safeParseJson(turnResult.toolCalls[0].function.arguments || '{}') || {};
-              reply = String(tcArgs.summary || 'Updated document.');
-              finalContent = normalizeContent(docType, { html: tcArgs.html || baseContent.html, body: tcArgs.body, sources: baseContent.sources }, title);
+              reply = String(tcArgs.summary || `Updated ${title}.`);
+              const rawToolHtml = tcArgs.html || tcArgs.content || '';
+              const cleanedToolWeb = docType === 'webpage' ? extractCleanHtml(rawToolHtml, { streaming: false }) : '';
+              finalContent = docType === 'webpage'
+                ? normalizeContent('webpage', { html: cleanedToolWeb || baseContent.html, sources: baseContent.sources }, title)
+                : normalizeContent(docType, { html: rawToolHtml ? sanitizeDocHtml(String(rawToolHtml).replace(/^```(?:html)?\s*\n?/i, '').replace(/\n?\s*```\s*$/, '')) : baseContent.html, body: tcArgs.body, sources: baseContent.sources }, title);
               await streamArtifactChunks(docType, title, finalContent, {
                 signal: controller.signal,
                 instant,
@@ -4951,13 +5071,21 @@ ${CLOSE_STYLE}
                 onPartial: (c) => { partialContent = c; },
               });
             } else {
-              const parsed = parseHeaderAndBody(turnResult.text || '', 'REPLY');
-              reply = parsed.headerVal || `Updated ${title}.`;
-              const rawBody = parsed.body.trim();
+              const rawText = turnResult.text || '';
+              const maybeJson = /^\s*(?:```json\s*)?\{/i.test(rawText) ? safeParseJson(rawText) : null;
+              const parsed = parseHeaderAndBody(rawText, 'REPLY');
+              reply = String(maybeJson?.summary || maybeJson?.reply || parsed.headerVal || `Updated ${title}.`);
+              const rawBody = (maybeJson && (maybeJson.html || maybeJson.content))
+                ? String(maybeJson.html || maybeJson.content)
+                : parsed.body.trim();
               if (!docStarted) emit({ type: 'doc_stream_start', docType, title });
-              finalContent = docType === 'webpage'
-                ? normalizeContent('webpage', { html: rawBody || baseContent.html, sources: baseContent.sources }, title)
-                : normalizeContent(docType, { html: balancePartialLiveHtml(rawBody) || baseContent.html, sources: baseContent.sources }, title);
+              if (docType === 'webpage') {
+                const cleanedFinal = extractCleanHtml(rawBody, { streaming: false });
+                finalContent = normalizeContent('webpage', { html: cleanedFinal || baseContent.html, sources: baseContent.sources }, title);
+              } else {
+                const unfenced = rawBody.replace(/^```(?:html)?\s*\n?/i, '').replace(/\n?\s*```\s*$/, '');
+                finalContent = normalizeContent(docType, { html: balancePartialLiveHtml(unfenced) || baseContent.html, sources: baseContent.sources }, title);
+              }
               emit({ type: 'doc_chunk', docType, mode: 'replace', content: finalContent, progress: 1, previewReady: docType === 'webpage' ? true : undefined });
               emit({ type: 'doc_stream_done', docType, finalContent, summary: reply, suggestions });
             }
@@ -5190,5 +5318,6 @@ ${CLOSE_STYLE}
     evalCell,
     evalSheet,
     normalizeContent,
+    extractCleanHtml,
   });
 })();

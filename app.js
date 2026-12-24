@@ -851,18 +851,22 @@
         ? `<div class="grid files-grid">${list.map(fileCard).join('')}</div>`
         : fileTable(list);
 
+    const filesSearchOpen = Boolean(filesState.searchOpen || filesState.q);
     return `<div class="page files-page">
       <div class="page-head">
         <div class="page-title-row"><h1 class="page-title">All files</h1></div>
-        <button type="button" class="lg-btn lg-btn-primary" data-glass="button" data-glass-interactive data-glass-tint="accent" data-new-menu aria-haspopup="true" aria-expanded="false">${kitIcon('plus', 16)}<span>New</span></button>
       </div>
       <div class="page-subbar">
         ${viewTabs(tabs, filesState.tab, 'ftab', 'files-tabs')}
         <div class="page-subbar-right">
-          <label class="page-search is-compact">
-            ${kitIcon('magnifyingglass', 15)}
-            <input id="filesQ" type="search" aria-label="Search files" placeholder="Search" value="${esc(filesState.q)}" />
-          </label>
+          <div class="ex-search-wrap${filesSearchOpen ? ' is-expanded' : ''}" id="filesSearchWrap">
+            <button type="button" class="ex-search-trigger" id="filesSearchBtn" aria-label="Search files" aria-expanded="${filesSearchOpen}">${kitIcon('magnifyingglass', 14)}</button>
+            <label class="page-search is-compact ex-search-field">
+              ${kitIcon('magnifyingglass', 14)}
+              <input id="filesQ" type="search" aria-label="Search files" placeholder="Search files…" value="${esc(filesState.q)}" autocomplete="off" />
+              <button type="button" class="ex-search-clear" id="filesSearchClear" aria-label="Close search">${kitIcon('xmark', 11)}</button>
+            </label>
+          </div>
           <button type="button" class="ghost-filter-btn${filesState.type !== 'all' ? ' is-active' : ''}" data-file-types aria-haspopup="true" aria-expanded="false">
             ${filesState.type === 'all' ? '<span>All types</span>' : `${fileIcon(filesState.type, 15)}<span>${TYPES[filesState.type].label}</span>`}
             ${kitIcon('chevron.down', 12)}
@@ -875,6 +879,7 @@
             <button type="button" class="seg-icon-btn" data-fview="list" aria-label="List view" aria-pressed="${filesState.view === 'list'}" title="List view">${kitIcon('list.bullet', 16)}</button>
             <button type="button" class="seg-icon-btn" data-fview="grid" aria-label="Grid view" aria-pressed="${filesState.view === 'grid'}" title="Grid view">${kitIcon('square.grid.2x2', 16)}</button>
           </div>
+          <button type="button" class="ghost-filter-btn ex-add-btn" data-new-menu aria-haspopup="true" aria-expanded="false">${kitIcon('plus', 13)}<span>New</span></button>
         </div>
       </div>
       ${body}
@@ -1189,17 +1194,22 @@
       }).join('')}</div>`;
     }
 
+    const meetSearchOpen = Boolean(meetState.searchOpen || meetState.q);
     return `<div class="page meetings-page">
       <div class="page-head">
         <div class="page-title-row"><h1 class="page-title">Meeting recordings</h1></div>
-        <label class="page-search">
-          ${kitIcon('magnifyingglass', 15)}
-          <input id="meetQ" type="search" aria-label="Search meetings" placeholder="Search meetings" value="${esc(meetState.q)}" />
-        </label>
       </div>
       <div class="page-subbar">
         ${viewTabs(meetingTabs, meetState.tab, 'meet-tab', 'meet-tabs')}
         <div class="page-subbar-right">
+          <div class="ex-search-wrap${meetSearchOpen ? ' is-expanded' : ''}" id="meetSearchWrap">
+            <button type="button" class="ex-search-trigger" id="meetSearchBtn" aria-label="Search meetings" aria-expanded="${meetSearchOpen}">${kitIcon('magnifyingglass', 14)}</button>
+            <label class="page-search is-compact ex-search-field">
+              ${kitIcon('magnifyingglass', 14)}
+              <input id="meetQ" type="search" aria-label="Search meetings" placeholder="Search meetings…" value="${esc(meetState.q)}" autocomplete="off" />
+              <button type="button" class="ex-search-clear" id="meetSearchClear" aria-label="Close search">${kitIcon('xmark', 11)}</button>
+            </label>
+          </div>
           <button type="button" id="hostedByMe" class="ghost-filter-btn${meetState.mine ? ' is-active' : ''}" data-hosted aria-pressed="${meetState.mine}">Hosted by me</button>
         </div>
       </div>
@@ -2685,6 +2695,32 @@
     route();
   }
 
+  let lastWebFramePush = 0;
+  function stripHtmlFences(raw) {
+    let s = String(raw || '').trim();
+    const fenced = s.match(/```(?:html)?\s*\n?([\s\S]*?)```/i);
+    if (fenced) s = fenced[1].trim();
+    const docMatch = s.match(/(<!doctype\s+html[\s\S]*<\/html>|<html[\s\S]*<\/html>)/i);
+    if (docMatch) s = docMatch[1].trim();
+    return s;
+  }
+
+  function pushWebpageDom(code, forceFrame = false) {
+    const clean = stripHtmlFences(code);
+    const codeEl = $('#webCodeEditor', view) || $('#webCode', view);
+    if (codeEl && codeEl.value !== clean) {
+      codeEl.value = clean;
+      codeEl.scrollTop = codeEl.scrollHeight;
+    }
+    const now = performance.now();
+    if (forceFrame || now - lastWebFramePush >= 280) {
+      lastWebFramePush = now;
+      const frame = $('#webPreviewFrame', view) || $('#webPreview', view);
+      if (frame) frame.srcdoc = clean;
+    }
+    return clean;
+  }
+
   function applyDocStreamChunk(f, ev) {
     const data = f.content || (f.content = {});
     if (ev.type === 'doc_title_delta' && ev.title) {
@@ -2748,17 +2784,9 @@
         }
       }
     } else if (f.type === 'webpage') {
-      const code = typeof c === 'string' ? c : (c?.html || '');
-      data.html = code;
-      const codeEl = $('#webCode', view);
-      if (codeEl) {
-        codeEl.value = code;
-        codeEl.scrollTop = codeEl.scrollHeight;
-      }
-      if (ev.previewReady) {
-        const frame = $('#webPreview', view);
-        if (frame) frame.srcdoc = code;
-      }
+      const rawCode = typeof c === 'string' ? c : (c?.html || '');
+      const clean = pushWebpageDom(rawCode, Boolean(ev.previewReady));
+      data.html = clean;
     } else if (f.type === 'whiteboard' || f.type === 'diagram') {
       const notes = Array.isArray(c?.notes) ? c.notes : (Array.isArray(c) ? c : null);
       if (notes) {
@@ -2878,6 +2906,10 @@
         if (ev.finalContent !== undefined) {
           if (f.type === 'canvas' || f.type === 'paper' || f.type === 'notes') {
             f.content = { ...(f.content || {}), html: typeof ev.finalContent === 'string' ? ev.finalContent : (ev.finalContent.html || ''), body: '' };
+          } else if (f.type === 'webpage') {
+            const rawHtml = typeof ev.finalContent === 'string' ? ev.finalContent : (ev.finalContent?.html || f.content?.html || '');
+            const cleanHtml = pushWebpageDom(rawHtml, true);
+            f.content = { ...(f.content || {}), html: cleanHtml };
           } else if (typeof ev.finalContent === 'object' && ev.finalContent !== null) {
             f.content = ev.finalContent;
           }
@@ -2888,8 +2920,7 @@
         $$('.is-ai-writing-cell', view).forEach((el) => el.classList.remove('is-ai-writing-cell'));
         $$('.is-ai-writing-note', view).forEach((el) => el.classList.remove('is-ai-writing-note'));
         if (f.type === 'webpage' && f.content?.html) {
-          const frame = $('#webPreview', view);
-          if (frame) frame.srcdoc = f.content.html;
+          pushWebpageDom(f.content.html, true);
         }
         f.updated = 'Just now';
         setSavedDot(saveFile(f));
@@ -3114,23 +3145,23 @@
       </div>`;
     } else if (f.type === 'webpage') {
       const htmlSrc = data.html || '';
-      bodyClass = 'web-editor';
+      bodyClass = 'web-editor is-delined-web';
       const showVp = webViewMode !== 'code';
-      centerTools = `<div class="toolbar-cluster">
-        <div class="apple-seg-tabs web-mode-seg" data-glass="segmented" data-glass-key="web-mode" data-lg-key="web-mode" role="group" aria-label="Web view mode">
+      centerTools = `<div class="web-top-controls">
+        <div class="apple-seg-tabs web-mode-seg" role="group" aria-label="Web view mode">
           <button type="button" class="apple-seg-tab" data-web-mode="preview" aria-pressed="${webViewMode === 'preview'}">Preview</button>
           <button type="button" class="apple-seg-tab" data-web-mode="split" aria-pressed="${webViewMode === 'split'}">Split</button>
-          <button type="button" class="apple-seg-tab" data-web-mode="code" aria-pressed="${webViewMode === 'code'}">${kitIcon('chevron.left.forwardslash.chevron.right', 15)}<span>Code</span></button>
+          <button type="button" class="apple-seg-tab" data-web-mode="code" aria-pressed="${webViewMode === 'code'}">${kitIcon('chevron.left.forwardslash.chevron.right', 13)}<span>Code</span></button>
         </div>
-        ${showVp ? `<div class="seg web-vp-seg" data-glass="segmented" data-glass-key="web-vp" data-lg-key="web-vp" role="group" aria-label="Viewport size">
-          <button type="button" class="seg-icon-btn" data-web-vp="desktop" aria-label="Desktop" aria-pressed="${webViewport === 'desktop'}" title="Desktop">${kitIcon('desktopcomputer', 16)}</button>
-          <button type="button" class="seg-icon-btn" data-web-vp="tablet" aria-label="Tablet" aria-pressed="${webViewport === 'tablet'}" title="Tablet">${kitIcon('ipad', 16)}</button>
-          <button type="button" class="seg-icon-btn" data-web-vp="mobile" aria-label="Mobile" aria-pressed="${webViewport === 'mobile'}" title="Mobile">${kitIcon('iphone', 16)}</button>
+        ${showVp ? `<div class="seg web-vp-seg" role="group" aria-label="Viewport size">
+          <button type="button" class="seg-icon-btn" data-web-vp="desktop" aria-label="Desktop" aria-pressed="${webViewport === 'desktop'}" title="Desktop">${kitIcon('desktopcomputer', 15)}</button>
+          <button type="button" class="seg-icon-btn" data-web-vp="tablet" aria-label="Tablet" aria-pressed="${webViewport === 'tablet'}" title="Tablet">${kitIcon('ipad', 15)}</button>
+          <button type="button" class="seg-icon-btn" data-web-vp="mobile" aria-label="Mobile" aria-pressed="${webViewport === 'mobile'}" title="Mobile">${kitIcon('iphone', 15)}</button>
         </div>` : ''}
-        <button type="button" class="ed-top-pill" data-export-html>${kitIcon('arrow.down.to.line', 13)}<span>.html</span></button>
       </div>`;
+      rightExtra = `<button type="button" class="ed-top-pill" data-export-html>${kitIcon('arrow.down.to.line', 13)}<span>Export</span></button>`;
       body = `<div class="web-studio mode-${webViewMode}">
-        ${webViewMode !== 'code' ? `<div class="web-preview-pane"><div class="web-viewport-frame vp-${webViewport}"><iframe id="webPreviewFrame" class="web-iframe" title="${esc(f.name)}" sandbox="allow-scripts allow-forms"></iframe></div></div>` : ''}
+        ${webViewMode !== 'code' ? `<div class="web-preview-pane"><div class="web-viewport-frame vp-${webViewport}"><div class="web-browser-bar"><span class="web-url-pill">${kitIcon('globe', 11)}<span>zoom.work/${esc(f.id)}</span></span></div><iframe id="webPreviewFrame" class="web-iframe" title="${esc(f.name)}" sandbox="allow-scripts allow-forms"></iframe></div></div>` : ''}
         ${webViewMode !== 'preview' ? `<div class="web-code-pane"><textarea id="webCodeEditor" class="web-code-input" spellcheck="false" aria-label="HTML source code">${esc(htmlSrc)}</textarea></div>` : ''}
       </div>`;
     } else if (f.type === 'whiteboard' || f.type === 'diagram') {
@@ -4546,11 +4577,36 @@
     const cq = $('#containerQ');
     if (cq) cq.addEventListener('input', () => { containerQ = cq.value; rerender('#containerQ'); });
 
-    const fq = $('#filesQ');
-    if (fq) fq.addEventListener('input', () => { filesState.q = fq.value; rerender('#filesQ'); });
-
-    const mq = $('#meetQ');
-    if (mq) mq.addEventListener('input', () => { meetState.q = mq.value; rerender('#meetQ'); });
+    function bindCollapsibleSearch(wrapId, btnId, clearId, inputId, stateObj) {
+      const wrap = $(wrapId);
+      const btn = $(btnId);
+      const clr = $(clearId);
+      const inp = $(inputId);
+      if (!wrap || !inp) return;
+      const expand = () => {
+        stateObj.searchOpen = true;
+        wrap.classList.add('is-expanded');
+        btn?.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(() => inp.focus());
+      };
+      const collapse = (clearVal = false) => {
+        const hadQ = Boolean(stateObj.q);
+        stateObj.searchOpen = false;
+        if (clearVal) { stateObj.q = ''; inp.value = ''; }
+        inp.blur();
+        wrap.classList.remove('is-expanded');
+        btn?.setAttribute('aria-expanded', 'false');
+        if (clearVal && hadQ) route();
+      };
+      btn?.addEventListener('click', expand);
+      clr?.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); collapse(true); });
+      clr?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); collapse(true); });
+      inp.addEventListener('blur', () => { setTimeout(() => { if (document.activeElement !== inp && !inp.value.trim()) collapse(false); }, 120); });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') collapse(true); });
+      inp.addEventListener('input', () => { stateObj.q = inp.value; stateObj.searchOpen = true; rerender(inputId); });
+    }
+    bindCollapsibleSearch('#filesSearchWrap', '#filesSearchBtn', '#filesSearchClear', '#filesQ', filesState);
+    bindCollapsibleSearch('#meetSearchWrap', '#meetSearchBtn', '#meetSearchClear', '#meetQ', meetState);
 
     const tq = $('#transcriptQ');
     if (tq) {
@@ -6165,7 +6221,7 @@ ${(m.answer || '').slice(0, 600)}`;
   }
 
   function showDialog(title, body, { action = '', confirm, wide = false, footer = undefined } = {}) {
-    dialog.classList.remove('is-gallery-modal', 'is-auth-modal', 'is-settings-modal', 'is-plans-modal');
+    dialog.classList.remove('is-gallery-modal', 'is-auth-modal', 'is-settings-modal', 'is-plans-modal', 'is-publish-studio');
     closePopover();
     dialog.setAttribute('aria-label', title);
     dialog.classList.toggle('wide', wide);
@@ -6238,89 +6294,235 @@ ${(m.answer || '').slice(0, 600)}`;
   }
 
 
-  /* ---------------- Contribute Modal & Large Gallery Modal (Wave 13) ---------------- */
+  /* ---------------- Publish to Explore 2-Column Studio Modal (Wave 26) ---------------- */
   function openContributeModal(defaultCat = 'templates') {
-    if (!requireAuth('Sign in to contribute templates, skills, or resources to Explore.', () => openContributeModal(defaultCat))) return;
-    showDialog('Contribute to Explore', `<form class="contribute-form" id="contributeForm">
-      <div class="contrib-row">
-        <label class="contrib-field">
-          <span>Type</span>
-          <select id="contribCat" class="lg-input">
-            <option value="templates"${defaultCat === 'templates' ? ' selected' : ''}>Template</option>
-            <option value="skills"${defaultCat === 'skills' ? ' selected' : ''}>Skill</option>
-            <option value="images"${defaultCat === 'images' ? ' selected' : ''}>Image / Background</option>
-            <option value="videos"${defaultCat === 'videos' ? ' selected' : ''}>Video</option>
-            <option value="community"${defaultCat === 'community' ? ' selected' : ''}>Community post</option>
-          </select>
-        </label>
-        <label class="contrib-field">
-          <span>Format</span>
-          <select id="contribType" class="lg-input">
-            <option value="canvas">Canvas</option>
-            <option value="slides">Slides</option>
-            <option value="sheets">Sheets</option>
-            <option value="paper">Paper</option>
-            <option value="whiteboard">Whiteboard</option>
-            <option value="webpage">Webpage</option>
-          </select>
-        </label>
-        <label class="contrib-field">
-          <span>Scope</span>
-          <select id="contribScope" class="lg-input">
-            <option value="org">Organization</option>
-            <option value="public">Public</option>
-          </select>
-        </label>
+    if (!requireAuth('Sign in to publish templates, skills, or resources to Explore.', () => openContributeModal(defaultCat))) return;
+    const COVER_SWATCHES = [
+      { id: 'spatial', label: 'Spatial', src: 'assets/covers/cover-spatial.jpg' },
+      { id: 'aurora', label: 'Aurora', src: 'assets/covers/cover-aurora.jpg' },
+      { id: 'midnight', label: 'Midnight', src: 'assets/covers/cover-midnight.jpg' },
+      { id: 'sunset', label: 'Sunset', src: 'assets/covers/cover-sunset.jpg' },
+    ];
+    const KINDS = [
+      ['templates', 'Template', 'doc.richtext'],
+      ['skills', 'Skill', 'sparkles'],
+      ['images', 'Image', 'photo'],
+      ['videos', 'Video', 'play.fill'],
+      ['community', 'Community', 'globe'],
+    ];
+    const FORMATS = ['canvas', 'slides', 'sheets', 'paper', 'webpage', 'whiteboard'];
+    const st = {
+      source: 'create',
+      fileId: '',
+      cat: KINDS.some((k) => k[0] === defaultCat) ? defaultCat : 'templates',
+      type: 'canvas',
+      scope: 'org',
+      title: '',
+      desc: '',
+      cover: COVER_SWATCHES[0].src,
+    };
+
+    const html = `<div class="pub-studio" id="pubStudio">
+      <button type="button" class="pub-studio-close" data-close-dialog aria-label="Close">${kitIcon('xmark', 13)}</button>
+      <div class="pub-studio-left">
+        <div class="pub-studio-head">
+          <h2 class="pub-studio-title">Publish to Explore</h2>
+          <p class="pub-studio-sub">Share a file, template, skill, or media with Explore.</p>
+        </div>
+
+        <div class="pub-source-seg" role="tablist" aria-label="Source">
+          <button type="button" class="pub-source-tab" data-ps-source="workspace" aria-selected="false">From workspace</button>
+          <button type="button" class="pub-source-tab" data-ps-source="create" aria-selected="true">Create new</button>
+        </div>
+
+        <div class="pub-ws-picker" id="psWsPicker" hidden>
+          ${files.slice(0, 12).map((f) => `<button type="button" class="pub-ws-row" data-ps-file="${f.id}">
+            ${fileIcon(f.type, 22)}
+            <span class="pub-ws-info"><strong>${esc(f.name)}</strong><span>${esc(TYPES[f.type]?.label || f.type)}</span></span>
+          </button>`).join('')}
+        </div>
+
+        <div class="pub-create-opts" id="psCreateOpts">
+          <div class="pub-field-block">
+            <span class="pub-label">Type</span>
+            <div class="pub-pills" id="psKindPills">
+              ${KINDS.map(([k, lbl, ic]) => `<button type="button" class="pub-pill${st.cat === k ? ' is-active' : ''}" data-ps-kind="${k}">${kitIcon(ic, 12)}<span>${lbl}</span></button>`).join('')}
+            </div>
+          </div>
+          <div class="pub-field-block" id="psFormatBlock">
+            <span class="pub-label">Format</span>
+            <div class="pub-pills" id="psFormatPills">
+              ${FORMATS.map((ft) => `<button type="button" class="pub-pill${st.type === ft ? ' is-active' : ''}" data-ps-format="${ft}">${fileIcon(ft, 15)}<span>${TYPES[ft]?.label || ft}</span></button>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="pub-field-block">
+          <label class="pub-label" for="psTitle">Title</label>
+          <input id="psTitle" class="pub-input" type="text" placeholder="e.g. Q2 Product Launch Brief" autocomplete="off" />
+        </div>
+        <div class="pub-field-block">
+          <label class="pub-label" for="psDesc">Description</label>
+          <textarea id="psDesc" class="pub-textarea" rows="3" placeholder="What does this help teams accomplish?"></textarea>
+        </div>
+
+        <div class="pub-field-block">
+          <span class="pub-label">Visibility</span>
+          <div class="pub-vis-grid">
+            <button type="button" class="pub-vis-card is-active" data-ps-scope="org" aria-pressed="true">
+              <div class="pub-vis-top">${kitIcon('lock', 14)}<strong>Organization</strong></div>
+              <span>Zoom Inc. teammates only</span>
+            </button>
+            <button type="button" class="pub-vis-card" data-ps-scope="public" aria-pressed="false">
+              <div class="pub-vis-top">${kitIcon('globe', 14)}<strong>Public</strong></div>
+              <span>Everyone on Explore &amp; channel</span>
+            </button>
+          </div>
+        </div>
       </div>
-      <label class="contrib-field">
-        <span>Title</span>
-        <input id="contribTitle" class="lg-input" type="text" required placeholder="e.g. Q2 Product Launch Brief" autocomplete="off" />
-      </label>
-      <label class="contrib-field">
-        <span>Description</span>
-        <textarea id="contribDesc" class="lg-input contrib-textarea" rows="3" placeholder="What does this help teams accomplish?"></textarea>
-      </label>
-      <div class="actions contrib-actions">
-        <button type="button" class="lg-btn lg-btn-subtle" data-close-dialog>Cancel</button>
-        <button type="submit" class="lg-btn lg-btn-primary">Publish</button>
+
+      <div class="pub-studio-right">
+        <div class="pub-preview-kicker">Live preview</div>
+        <article class="card resource-card pub-live-card" id="psLiveCard">
+          <div class="pub-live-art">
+            <img id="psLiveCover" class="cover-img" src="${esc(st.cover)}" alt="" draggable="false" />
+            <span class="art-icon-pill" id="psLiveBadge">${fileIcon(st.type, 18)}</span>
+          </div>
+          <div class="pub-live-body">
+            <div class="pub-live-title" id="psLiveTitle">Untitled creation</div>
+            <div class="pub-live-foot">
+              <span class="pub-live-author"><img class="ex-detail-av-img" src="assets/avatar.png" width="18" height="18" alt="" /><span>S. Bixing</span><span class="ex-scope-tag" id="psLiveScope">Org</span></span>
+              <span class="pub-live-views">0 views</span>
+            </div>
+            <div class="pub-live-metrics">
+              <span>${kitIcon('hand.thumbsup', 11)} 0</span>
+              <span>${kitIcon('text.bubble', 11)} 0</span>
+              <span>${kitIcon('star', 11)} 0</span>
+            </div>
+          </div>
+        </article>
+
+        <div class="pub-swatches-block">
+          <span class="pub-label">Cover</span>
+          <div class="pub-swatches">
+            ${COVER_SWATCHES.map((sw, i) => `<button type="button" class="pub-swatch${i === 0 ? ' is-active' : ''}" data-ps-cover="${esc(sw.src)}" title="${esc(sw.label)}" aria-label="${esc(sw.label)} cover"><img src="${esc(sw.src)}" alt="" draggable="false" /></button>`).join('')}
+          </div>
+        </div>
+
+        <div class="pub-studio-foot">
+          <button type="button" class="lg-btn lg-btn-glass" data-close-dialog>Cancel</button>
+          <button type="button" class="lg-btn lg-btn-primary" id="psPublishBtn">Publish</button>
+        </div>
       </div>
-    </form>`, { wide: true });
-    const form = $('#contributeForm');
-    if (form) form.addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const cat = $('#contribCat').value;
-      const type = cat === 'skills' ? 'skill' : cat === 'images' ? 'image' : cat === 'videos' ? 'video' : $('#contribType').value;
-      const scope = $('#contribScope').value;
-      const title = $('#contribTitle').value.trim();
-      const desc = $('#contribDesc').value.trim();
-      if (!title) return;
-      const covers = { canvas: 'assets/covers/cover-document.jpg', slides: 'assets/covers/cover-keynote.jpg', sheets: 'assets/covers/cover-metrics.jpg', paper: 'assets/covers/cover-editorial.jpg', whiteboard: 'assets/covers/cover-freeform.jpg', webpage: 'assets/covers/cover-spatial.jpg', skill: 'assets/covers/cover-waves.jpg', image: 'assets/covers/cover-aurora.jpg', video: 'assets/covers/cover-midnight.jpg' };
-      const item = {
-        id: 'u-' + Date.now(),
-        cat,
-        type,
-        category: 'Product',
-        title,
-        author: 'S. Bixing',
-        scope,
-        views: '1',
-        uses: '1',
-        likes: '1',
-        dur: cat === 'videos' ? '02:30' : undefined,
-        published: 'Just now',
-        desc: desc || `Contributed by S. Bixing`,
-        overview: desc || `Contributed by S. Bixing`,
-        cover: covers[type] || 'assets/covers/cover-document.jpg',
-        mine: true,
-      };
-      explore.unshift(item);
-      userContributions.unshift(item);
-      store.set('userContributions', userContributions);
-      dialog.close();
-      toast(`Published "${title}" to Explore`);
-      if (parseHash().parts[0] === 'explore') route();
-      else location.hash = '#/explore';
+    </div>`;
+
+    showDialog('Publish to Explore', html, { wide: true, footer: false });
+    dialog.classList.add('is-publish-studio');
+
+    const root = $('#pubStudio', dialog);
+    if (!root) return;
+    const titleInp = $('#psTitle', root);
+    const descInp = $('#psDesc', root);
+    const syncPreview = () => {
+      const effectiveType = st.cat === 'skills' ? 'skill' : st.cat === 'images' ? 'image' : st.cat === 'videos' ? 'video' : st.type;
+      $('#psFormatBlock', root).hidden = !['templates', 'community'].includes(st.cat);
+      $('#psLiveCover', root).src = st.cover;
+      $('#psLiveBadge', root).innerHTML = effectiveType === 'skill' ? kitIcon('sparkles', 15, 'tint-ai') : effectiveType === 'image' ? kitIcon('photo', 15) : fileIcon(effectiveType, 18);
+      $('#psLiveTitle', root).textContent = st.title.trim() || 'Untitled creation';
+      const sc = $('#psLiveScope', root);
+      sc.textContent = st.scope === 'public' ? 'Public' : 'Org';
+      sc.classList.toggle('is-public', st.scope === 'public');
+    };
+
+    root.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button');
+      if (!b) return;
+      const bd = b.dataset;
+      if (bd.psSource) {
+        st.source = bd.psSource;
+        $$('[data-ps-source]', root).forEach((x) => x.setAttribute('aria-selected', String(x.dataset.psSource === st.source)));
+        $('#psWsPicker', root).hidden = st.source !== 'workspace';
+        $('#psCreateOpts', root).hidden = st.source !== 'create';
+        return;
+      }
+      if (bd.psFile) {
+        const f = files.find((x) => x.id === bd.psFile);
+        if (!f) return;
+        st.fileId = f.id;
+        st.title = f.name;
+        st.type = FORMATS.includes(f.type) ? f.type : 'canvas';
+        st.cat = f.type === 'slides' ? 'community' : 'templates';
+        titleInp.value = f.name;
+        $$('[data-ps-file]', root).forEach((x) => x.classList.toggle('is-active', x.dataset.psFile === f.id));
+        syncPreview();
+        return;
+      }
+      if (bd.psKind) {
+        st.cat = bd.psKind;
+        $$('[data-ps-kind]', root).forEach((x) => x.classList.toggle('is-active', x.dataset.psKind === st.cat));
+        syncPreview();
+        return;
+      }
+      if (bd.psFormat) {
+        st.type = bd.psFormat;
+        $$('[data-ps-format]', root).forEach((x) => x.classList.toggle('is-active', x.dataset.psFormat === st.type));
+        syncPreview();
+        return;
+      }
+      if (bd.psScope) {
+        st.scope = bd.psScope;
+        $$('[data-ps-scope]', root).forEach((x) => {
+          const active = x.dataset.psScope === st.scope;
+          x.classList.toggle('is-active', active);
+          x.setAttribute('aria-pressed', String(active));
+        });
+        syncPreview();
+        return;
+      }
+      if (bd.psCover) {
+        st.cover = bd.psCover;
+        $$('[data-ps-cover]', root).forEach((x) => x.classList.toggle('is-active', x.dataset.psCover === st.cover));
+        syncPreview();
+        return;
+      }
+      if (b.id === 'psPublishBtn') {
+        const title = (titleInp.value || '').trim();
+        if (!title) { titleInp.focus(); toast('Add a title to publish'); return; }
+        const effectiveType = st.cat === 'skills' ? 'skill' : st.cat === 'images' ? 'image' : st.cat === 'videos' ? 'video' : st.type;
+        const item = {
+          id: 'u-' + Date.now(),
+          publishedFileId: st.source === 'workspace' && st.fileId ? st.fileId : undefined,
+          cat: st.cat,
+          type: effectiveType,
+          category: 'Product',
+          title,
+          author: 'S. Bixing',
+          scope: st.scope,
+          views: '1',
+          uses: '1',
+          likes: '0',
+          upvotes: 0,
+          dur: st.cat === 'videos' ? '02:30' : undefined,
+          published: 'Just now',
+          desc: (descInp.value || '').trim() || 'Published by S. Bixing',
+          overview: (descInp.value || '').trim() || 'Published by S. Bixing',
+          cover: st.cover,
+          mine: true,
+        };
+        explore.unshift(item);
+        userContributions.unshift(item);
+        store.set('userContributions', userContributions);
+        dialog.classList.remove('is-publish-studio');
+        dialog.close();
+        toast(`Published "${title}" to Explore`);
+        if (parseHash().parts[0] === 'explore') route();
+        else location.hash = '#/explore';
+      }
     });
+    titleInp.addEventListener('input', () => { st.title = titleInp.value; syncPreview(); });
+    descInp.addEventListener('input', () => { st.desc = descInp.value; });
+    syncPreview();
+    requestAnimationFrame(() => titleInp.focus());
   }
 
   let galleryModalCat = 'Recommended';
