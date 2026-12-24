@@ -4000,16 +4000,16 @@
             </div>
           </div>
 
-          <div class="watch-actions">
+          <div class="watch-actions" id="watchActions">
             <div class="watch-act-group">
-              <button type="button" class="lg-btn lg-btn-glass${upvoted ? ' is-upvoted' : ''}" data-explore-upvote="${item.id}" data-ex-label aria-pressed="${upvoted}">${kitIcon('hand.thumbsup', 14)}<span>${upvoted ? 'Liked' : 'Like'} · ${esc(exploreUpvoteCount(item))}</span></button>
-              <button type="button" class="lg-btn lg-btn-glass${starred ? ' is-liked' : ''}" data-explore-like="${item.id}" data-ex-label aria-pressed="${starred}">${kitIcon(starred ? 'star.fill' : 'star', 14, starred ? 'tint-star' : '')}<span>${starred ? 'Starred' : 'Star'} · ${esc(exploreLikeCount(item))}</span></button>
-              <button type="button" class="lg-btn lg-btn-glass" data-watch-copy>${kitIcon('square.and.arrow.up', 14)}<span>Share</span></button>
+              <button type="button" class="lg-btn lg-btn-glass watch-act-btn${upvoted ? ' is-upvoted' : ''}" data-explore-upvote="${item.id}" data-ex-label aria-pressed="${upvoted}">${kitIcon('hand.thumbsup', 13)}<span>${upvoted ? 'Liked' : 'Like'} · ${esc(exploreUpvoteCount(item))}</span></button>
+              <button type="button" class="lg-btn lg-btn-glass watch-act-btn${starred ? ' is-liked' : ''}" data-explore-like="${item.id}" data-ex-label aria-pressed="${starred}">${kitIcon(starred ? 'star.fill' : 'star', 13, starred ? 'tint-star' : '')}<span>${starred ? 'Starred' : 'Star'} · ${esc(exploreLikeCount(item))}</span></button>
+              <button type="button" class="lg-btn lg-btn-glass watch-act-btn" data-watch-copy>${kitIcon('square.and.arrow.up', 13)}<span>Share</span></button>
             </div>
             <div class="watch-act-group">
-              <button type="button" class="watch-pill-btn" data-watch-remix="${item.id}">${kitIcon('wand.and.stars', 14)}<span>Remix in Slides</span></button>
-              <button type="button" class="watch-pill-btn" data-watch-space="${item.id}" aria-haspopup="true" aria-expanded="false">${kitIcon('folder', 14)}<span>Save to Space</span></button>
-              <button type="button" class="watch-pill-btn" data-watch-download="${item.id}">${kitIcon('arrow.down.to.line', 14)}<span>Download</span></button>
+              <button type="button" class="watch-pill-btn watch-act-btn" data-watch-remix="${item.id}" title="Remix in Slides">${kitIcon('wand.and.stars', 13)}<span>Remix</span></button>
+              <button type="button" class="watch-pill-btn watch-act-btn" data-watch-space="${item.id}" title="Save to Space" aria-haspopup="true" aria-expanded="false">${kitIcon('folder', 13)}<span>Save</span></button>
+              <button type="button" class="watch-pill-btn watch-act-ic" data-watch-download="${item.id}" title="Download" aria-label="Download">${kitIcon('arrow.down.to.line', 14)}</button>
             </div>
           </div>
 
