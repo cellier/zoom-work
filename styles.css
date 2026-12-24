@@ -9977,7 +9977,7 @@ dialog.work-dialog.is-plans-modal {
 .floating-back-pill {
   position: fixed;
   top: 14px;
-  left: calc(var(--nav-w) + 28px);
+  left: calc(var(--nav-width, 240px) + 28px);
   height: 40px;
   border-radius: 999px;
   padding: 0 16px 0 12px;
