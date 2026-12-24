@@ -3912,9 +3912,11 @@
     const slides = deck.slides;
     const totalSec = slides.length * WATCH_SLIDE_SEC;
     const title = cleanExploreTitle(item.title);
-    const liked = likedExplore.has(item.id);
+    const starred = likedExplore.has(item.id);
+    const upvoted = exploreLikes.has(item.id);
+    const slug = creatorSlug(item.author);
     const verified = item.scope === 'org' || /^Zoom/i.test(item.author);
-    const related = explore.filter((x) => x.type === 'slides' && x.id !== item.id).slice(0, 6);
+    const related = explore.filter((x) => x.type === 'slides' && x.id !== item.id).slice(0, 5);
     const comments = watchCommentsFor(item.id, deck);
 
     watchState = {
@@ -3933,42 +3935,48 @@
       lastTs: 0,
     };
 
-    return `<div class="watch-page" data-watch-id="${item.id}">
-      <header class="watch-topbar">
-        <div class="watch-topbar-left">
-          <button type="button" class="watch-back" data-nav="#/explore">${kitIcon('chevron.left', 13)}<span>Explore</span></button>
-          <span class="watch-brand-sep" aria-hidden="true"></span>
-          <span class="watch-brand">${fileIcon('slides', 22)}<img class="brand-zoom watch-brand-zoom" src="assets/logo-zoom.svg" alt="zoom" /><span class="watch-brand-name">Slides</span></span>
+    return `<div class="page watch-page has-back" data-watch-id="${item.id}">
+      <div class="ex-detail-topnav">
+        <button type="button" class="apple-back" data-nav="${esc(exploreDetailBack.href)}">${kitIcon('chevron.left', 13)}<span>${esc(exploreDetailBack.label)}</span></button>
+        <span class="ex-detail-cat-chip watch-voice-chip">${fileIcon('slides', 16)}<span>Voice Slides</span></span>
+      </div>
+
+      <header class="watch-header">
+        <div class="watch-header-left">
+          <h1 class="watch-title">${esc(title)}</h1>
+          <div class="watch-creator-meta">
+            <button type="button" class="ex-author-btn watch-author-btn" data-creator-nav="${esc(slug)}">
+              ${slug === 's-bixing' ? `<img class="ex-detail-av-img" src="assets/avatar.png" width="26" height="26" alt="" />` : av(item.author, 26)}
+              <span class="watch-author">${esc(item.author)}</span>
+            </button>
+            ${verified ? kitIcon('checkmark.circle.fill', 14, 'tint-canvas') : ''}
+            <span class="ex-scope-tag${item.scope === 'public' ? ' is-public' : ''}">${item.scope === 'org' ? 'Org' : 'Public'}</span>
+            <span class="watch-dot">·</span>
+            <span data-explore-views="${item.id}" data-views-suffix="1">${esc(exploreViewLabel(item))} views</span>
+            <span class="watch-dot">·</span>
+            <span>${esc(item.published || '7 days ago')}</span>
+            <span class="watch-dot">·</span>
+            <span>${slides.length} slides</span>
+          </div>
         </div>
-        <div class="watch-topbar-right">
-          <button type="button" class="lg-btn lg-btn-glass" data-glass="pill" data-glass-interactive data-watch-copy>${kitIcon('link', 15)}<span>Copy link</span></button>
-          <button type="button" class="lg-btn lg-btn-primary" data-glass="button" data-glass-interactive data-glass-tint="accent" data-watch-remix="${item.id}"><span>Use template</span></button>
+        <div class="watch-header-right">
+          <button type="button" class="lg-btn lg-btn-glass watch-head-btn" data-watch-copy>${kitIcon('link', 14)}<span>Copy link</span></button>
+          <button type="button" class="lg-btn lg-btn-primary watch-head-btn" data-watch-remix="${item.id}"><span>Use template</span></button>
         </div>
       </header>
 
-      <div class="watch-layout">
+      <div class="watch-grid">
         <main class="watch-main">
-          <div class="watch-header">
-            <h1 class="watch-title">${esc(title)}</h1>
-            <div class="watch-creator-meta">
-              <button type="button" class="ex-author-btn watch-author-btn" data-creator-nav="${esc(creatorSlug(item.author))}">
-                ${av(item.author, 24)}
-                <span class="watch-author">${esc(item.author)}</span>
-              </button>
-              ${verified ? kitIcon('checkmark.circle.fill', 14, 'tint-canvas') : ''}
-              <span class="watch-dot">·</span>
-              <span data-explore-views="${item.id}" data-views-suffix="1">${esc(exploreViewLabel(item))} views</span>
-              <span class="watch-dot">·</span>
-              <span>${esc(item.published || '7 days ago')}</span>
-            </div>
-          </div>
-
           <div class="watch-stage" id="watchStage" style="--slide-count:${slides.length}">
             <div class="watch-slide-frame" id="watchSlideFrame">${renderWatchSlideHtml(slides[0])}</div>
             <div class="watch-cc" id="watchCC" hidden>${esc(slides[0].caption || '')}</div>
             <div class="watch-controls">
               <div class="watch-progress" id="watchProgress" role="tablist" aria-label="Slide chapters">
-                ${slides.map((sl, i) => `<button type="button" class="watch-seg${i === 0 ? ' is-active' : ''}" data-watch-jump="${i}" title="Slide ${i + 1} · ${esc(sl.chapter)}" aria-label="Slide ${i + 1}: ${esc(sl.chapter)}"><span class="watch-seg-fill"></span><span class="watch-seg-dot"></span></button>`).join('')}
+                ${slides.map((sl, i) => `<button type="button" class="watch-seg${i === 0 ? ' is-active' : ''}" data-watch-jump="${i}" aria-label="Slide ${i + 1}: ${esc(sl.chapter)}">
+                  <span class="watch-seg-tip"><strong>${i + 1}. ${esc(sl.chapter)}</strong> · ${fmtClock(i * WATCH_SLIDE_SEC)}</span>
+                  <span class="watch-seg-fill"></span>
+                  <span class="watch-seg-dot"></span>
+                </button>`).join('')}
               </div>
               <div class="watch-transport">
                 <div class="watch-ctrl-left">
@@ -3992,12 +4000,11 @@
             </div>
           </div>
 
-          <div class="watch-action-bar">
+          <div class="watch-actions">
             <div class="watch-act-group">
-              <button type="button" class="watch-pill-btn ex-like-btn${liked ? ' is-liked' : ''}" data-explore-like="${item.id}" aria-pressed="${liked}">
-                ${kitIcon(liked ? 'star.fill' : 'star', 14, liked ? 'tint-star' : '')}<span>${esc(exploreLikeCount(item))}</span>
-              </button>
-              <button type="button" class="watch-pill-btn" data-watch-copy>${kitIcon('square.and.arrow.up', 14)}<span>Share</span></button>
+              <button type="button" class="lg-btn lg-btn-glass${upvoted ? ' is-upvoted' : ''}" data-explore-upvote="${item.id}" data-ex-label aria-pressed="${upvoted}">${kitIcon('hand.thumbsup', 14)}<span>${upvoted ? 'Liked' : 'Like'} · ${esc(exploreUpvoteCount(item))}</span></button>
+              <button type="button" class="lg-btn lg-btn-glass${starred ? ' is-liked' : ''}" data-explore-like="${item.id}" data-ex-label aria-pressed="${starred}">${kitIcon(starred ? 'star.fill' : 'star', 14, starred ? 'tint-star' : '')}<span>${starred ? 'Starred' : 'Star'} · ${esc(exploreLikeCount(item))}</span></button>
+              <button type="button" class="lg-btn lg-btn-glass" data-watch-copy>${kitIcon('square.and.arrow.up', 14)}<span>Share</span></button>
             </div>
             <div class="watch-act-group">
               <button type="button" class="watch-pill-btn" data-watch-remix="${item.id}">${kitIcon('wand.and.stars', 14)}<span>Remix in Slides</span></button>
@@ -4007,7 +4014,7 @@
           </div>
 
           <section class="watch-about-card" id="watchAboutCard">
-            <div class="watch-about-meta">${esc(item.views || '4.2k')} views · Published ${esc(item.published || '7 days ago')} · ${slides.length} slides</div>
+            <h2 class="watch-card-h">Overview</h2>
             <p class="watch-about-summary">${esc(deck.summary)}</p>
             <div class="watch-takeaways-wrap" id="watchTakeawaysWrap">
               <div class="watch-takeaways-label">Key takeaways</div>
@@ -4015,15 +4022,14 @@
                 ${(deck.takeaways || []).map((tk) => `<li><button type="button" class="watch-ts-pill" data-watch-jump="${tk.slide}">${esc(tk.time)}</button><span>${esc(tk.text)}</span></li>`).join('')}
               </ul>
             </div>
-            <button type="button" class="watch-more-toggle" id="watchAboutToggle" data-watch-about-toggle>Show less</button>
           </section>
 
           <section class="watch-comments">
             <div class="watch-comments-head"><h2>Comments</h2><span class="watch-comments-count" id="watchCommentsCount">${comments.length}</span></div>
             <form class="watch-comment-form" id="watchCommentForm">
-              ${av('S. Bixing', 32)}
+              ${signedOut ? av('Guest', 32) : `<img class="ex-detail-av-img" src="assets/avatar.png" width="32" height="32" alt="" />`}
               <input type="text" id="watchCommentInput" class="watch-comment-input" placeholder="Add a comment…" autocomplete="off" />
-              <button type="submit" class="lg-btn lg-btn-primary watch-comment-submit" id="watchCommentSubmit" disabled>Comment</button>
+              <button type="submit" class="lg-btn lg-btn-primary watch-comment-submit" id="watchCommentSubmit" disabled>Post</button>
             </form>
             <div class="watch-comment-list" id="watchCommentList">
               ${renderWatchCommentsHtml(comments)}
@@ -4032,7 +4038,7 @@
         </main>
 
         <aside class="watch-rail">
-          <div class="watch-side-panel">
+          <div class="watch-side-panel" id="watchSidePanel">
             <div class="watch-panel-tabs" role="tablist" aria-label="Deck details">
               <button type="button" class="watch-panel-tab" role="tab" aria-selected="true" data-watch-tab="description">Description</button>
               <button type="button" class="watch-panel-tab" role="tab" aria-selected="false" data-watch-tab="transcripts">Transcripts</button>
@@ -4056,7 +4062,7 @@
                   <div class="watch-next-info">
                     <span class="watch-next-title">${esc(cleanExploreTitle(rel.title))}</span>
                     <span class="watch-next-author">${esc(rel.author)}</span>
-                    <span class="watch-next-meta">${esc(rel.views || '3.1k')} views · ${esc(rel.published || '2 weeks ago')}</span>
+                    <span class="watch-next-meta">${esc(exploreViewLabel(rel))} views · ${esc(rel.published || '2 weeks ago')}</span>
                   </div>
                 </button>`;
               }).join('')}
@@ -4199,9 +4205,31 @@
     syncWatchUI();
   }
 
+  let watchStageRO = null;
+  function syncWatchPanelHeight() {
+    const st = $('#watchStage');
+    const panel = $('#watchSidePanel');
+    if (!st || !panel) return;
+    if (window.innerWidth > 1100) {
+      const h = Math.round(st.getBoundingClientRect().height);
+      if (h > 180) panel.style.height = `${h}px`;
+    } else {
+      panel.style.height = '';
+    }
+  }
+
   function bindWatch() {
     if (!watchState || !$('#watchStage')) return;
     syncWatchUI();
+    syncWatchPanelHeight();
+    requestAnimationFrame(syncWatchPanelHeight);
+    if (watchStageRO) { try { watchStageRO.disconnect(); } catch {} }
+    if (typeof ResizeObserver === 'function') {
+      watchStageRO = new ResizeObserver(syncWatchPanelHeight);
+      watchStageRO.observe($('#watchStage'));
+    }
+    window.removeEventListener('resize', syncWatchPanelHeight);
+    window.addEventListener('resize', syncWatchPanelHeight);
     const frame = $('#watchSlideFrame');
     if (frame) frame.addEventListener('click', () => watchTogglePlay());
     const form = $('#watchCommentForm');
@@ -4241,8 +4269,13 @@
     const { parts, params } = parseHash();
     const [r, id] = parts;
     app.classList.toggle('editor-mode', r === 'file');
-    app.classList.toggle('watch-mode', r === 'watch');
-    if (r !== 'watch') { stopWatchPlayer(); watchState = null; }
+    app.classList.remove('watch-mode');
+    if (r !== 'watch') {
+      stopWatchPlayer();
+      watchState = null;
+      if (watchStageRO) { try { watchStageRO.disconnect(); } catch {} watchStageRO = null; }
+      window.removeEventListener('resize', syncWatchPanelHeight);
+    }
     if (r !== 'assistant') stopActiveChatStream();
     if (r !== 'file') {
       stopActiveEditorStream();
@@ -4297,7 +4330,7 @@
 
     const currentHref = '#/' + parts.join('/');
     const hasActivePin = pinned.some((p) => `#/${p.kind}/${p.id}` === currentHref && Boolean(findPinTarget(p)));
-    const navKey = hasActivePin ? null : (r === 'space' ? 'spaces' : r === 'folder' ? 'folders' : r === 'meeting' ? 'meetings' : r === 'creator' ? 'explore' : r);
+    const navKey = hasActivePin ? null : (r === 'space' ? 'spaces' : r === 'folder' ? 'folders' : r === 'meeting' ? 'meetings' : (r === 'creator' || r === 'watch') ? 'explore' : r);
     $$('#nav [data-route]').forEach((item) => {
       const current = item.dataset.route === navKey;
       item.toggleAttribute('selected', current && navKey !== 'files');
