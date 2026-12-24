@@ -10100,3 +10100,4 @@ html[data-ai="off"] .meeting-continue-dock {
   color: var(--ink-secondary);
 }
 html[data-ai="off"] #settingsAiRailDot { display: none !important; }
+html[data-ai="off"] .ed-rb-sep:has(+ .ed-rb-ai) { display: none !important; }

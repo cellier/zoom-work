@@ -687,7 +687,6 @@
       <div class="shortcuts" aria-label="Creation tools">
         ${CREATE_ORDER.map((type) => `<button type="button" class="type-pill creation-type" data-glass="pill" data-glass-interactive aria-pressed="${aiEnabled && selectedTool === type && !isAsk}" data-tool="${type}">${fileIcon(type, 22)}<span>${TYPES[type].label}</span></button>`).join('')}
         <button type="button" id="moreTypes" class="type-pill" data-glass="pill" data-glass-interactive aria-haspopup="true" aria-expanded="false"><span>More</span>${kitIcon('chevron.down', 13)}</button>
-        ${aiEnabled ? '' : `<button type="button" class="type-pill" data-template-picker data-glass="pill" data-glass-interactive>${kitIcon('uiwindow.split.2x1', 16)}<span>Templates</span></button>`}
       </div>
 
       ${aiEnabled ? `<div class="prompt" id="homeComposer" data-glass="composer">
@@ -2374,10 +2373,6 @@
         <div class="prod-head-left">
           ${fileIcon(type, 36, 'prod-icon-3d')}
           <h1 class="page-title">${esc(label)}</h1>
-        </div>
-        <div class="prod-head-actions">
-          <button type="button" class="lg-btn lg-btn-glass" data-upload="${type}">${kitIcon('arrow.up.to.line', 14)}<span>Import files</span></button>
-          <button type="button" class="lg-btn lg-btn-primary" data-create="${type}">${kitIcon('plus', 14)}<span>${esc(p.blankLabel)}</span></button>
         </div>
       </div>`}
 
