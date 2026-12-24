@@ -1,0 +1,813 @@
+/* ==========================================================================
+   Zoom Work — Liquid Glass Optical Material System (macOS 27 Web-Native)
+   --------------------------------------------------------------------------
+   Pure GPU-composited macOS 27 Liquid Glass optics + spring physics curves
+   inspired by `bilalgursen/liquid-glass` and Apple macOS 27 HIG:
+   - Pure hardware-accelerated `backdrop-filter: blur() saturate() brightness()`
+     (zero SVG url() in backdrop-filter, zero WebGL2->2D canvas readbacks —
+     100% immune to macOS Chromium Metal/Skia compositor tile flashing!)
+   - Glisse / macOS 27 dual-arc specular rim lighting (upper-left catchlight +
+     lower-right opposite optical echo), subtle chromatic crystal rim glow,
+     and warm bottom optical caustic — zero dark borders or divider strokes.
+   - True velocity-preserving spring segmented control lens (`.lg-seg-thumb`)
+     with rest->travel clear-glass morph and cross-rerender glide continuity.
+
+   Declarative API:
+   - [data-glass="sidebar"]    Floating translucent sidebar island
+   - [data-glass="toolbar"]    Floating utility / contextual toolbar capsule
+   - [data-glass="dock"]       Floating bottom editor dock
+   - [data-glass="pill"]       Compact interactive capsule / chip / toggle
+   - [data-glass="button"]     Tactile clear or tinted glass button
+   - [data-glass="segmented"]  Segmented control w/ spring .lg-seg-thumb lens
+   - [data-glass="composer"]   Elevated flagship prompt / input glass capsule
+   - [data-glass="panel"]      Readability-first frosted content surface / card
+   - [data-glass="popover"]    Floating menus, Spotlight, selection bubbles & sheets
+   - [data-glass="toast"]      Floating arrival/exit spring glass toast
+   - [data-glass-interactive]  Tactile specular hover & press sheen
+   - [data-glass-tint="accent"] Apple System Blue translucent tinted glass
+   - [data-glass-busy="true"]  Restrained Apple Intelligence breathing halo
+
+   Zero external dependencies · 100% compatible with single-file bundle.py.
+   ========================================================================== */
+
+:root,
+[data-color-scheme="light"] {
+  /* Liquid Glass Material Tints (Light — Crystal Alabaster) */
+  --lg-tint-sidebar: rgba(255, 255, 255, 0.62);
+  --lg-tint-toolbar: rgba(255, 255, 255, 0.58);
+  --lg-tint-pill: rgba(255, 255, 255, 0.56);
+  --lg-tint-button: rgba(255, 255, 255, 0.60);
+  --lg-tint-composer: rgba(255, 255, 255, 0.72);
+  --lg-tint-panel: rgba(255, 255, 255, 0.72);
+  --lg-tint-popover: rgba(252, 252, 254, 0.78);
+  --lg-tint-toast: rgba(252, 252, 254, 0.80);
+  --lg-tint-seg-track: rgba(118, 118, 128, 0.11);
+  --lg-tint-seg-thumb: rgba(255, 255, 255, 0.94);
+  --lg-tint-seg-travel: rgba(255, 255, 255, 0.42);
+
+  /* In-Flow Lightweight Glass Tints (Zero backdrop-filter inside scrolling grids
+     so macOS Chrome Metal/Skia never drops render-pass caches during scroll) */
+  --lg-tint-pill-flat: rgba(255, 255, 255, 0.88);
+  --lg-tint-button-flat: rgba(255, 255, 255, 0.90);
+  --lg-tint-panel-flat: rgba(255, 255, 255, 0.92);
+
+  /* Tinted Accent Glass (Apple System Blue) */
+  --lg-accent-bg: rgba(0, 122, 255, 0.88);
+  --lg-accent-bg-hover: rgba(0, 112, 240, 0.94);
+  --lg-accent-shadow:
+    0 2px 6px rgba(0, 122, 255, 0.24),
+    0 8px 20px rgba(0, 122, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    inset 1px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -0.75px 0 rgba(0, 45, 110, 0.14);
+
+  /* Hardware-Accelerated Backdrop Parameters */
+  --lg-blur-sidebar: 26px;
+  --lg-blur-toolbar: 18px;
+  --lg-blur-pill: 14px;
+  --lg-blur-button: 14px;
+  --lg-blur-composer: 22px;
+  --lg-blur-panel: 20px;
+  --lg-blur-popover: 28px;
+  --lg-blur-toast: 18px;
+  --lg-sat: 190%;
+  --lg-bright: 1.03;
+
+  /* Glisse Dual-Arc Specular Rim, Prismatic Glow & Warm Bottom Caustic (Light) */
+  --lg-rim-top: rgba(255, 255, 255, 0.96);
+  --lg-rim-left: rgba(255, 255, 255, 0.72);
+  --lg-rim-echo: rgba(255, 255, 255, 0.62);
+  --lg-caustic-bottom: rgba(255, 242, 224, 0.42);
+  --lg-prism-glow: rgba(186, 220, 255, 0.16);
+  --lg-sheen-surface: linear-gradient(
+    142deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.08) 22%,
+    rgba(255, 255, 255, 0.00) 52%,
+    rgba(255, 246, 234, 0.12) 100%
+  );
+  --lg-text-on-glass: #1d1d1f;
+  --lg-text-muted-on-glass: #515154;
+
+  /* Airy Multi-Layer Physical Elevation Shadows (Light — Zero Hard Strokes) */
+  --lg-shadow-sidebar:
+    0 1px 3px rgba(15, 23, 42, 0.045),
+    0 14px 36px rgba(15, 23, 42, 0.08),
+    0 26px 60px rgba(15, 23, 42, 0.045);
+  --lg-shadow-toolbar:
+    0 1px 3px rgba(15, 23, 42, 0.05),
+    0 10px 28px rgba(15, 23, 42, 0.075);
+  --lg-shadow-dock:
+    0 2px 6px rgba(15, 23, 42, 0.06),
+    0 16px 40px rgba(15, 23, 42, 0.11);
+  --lg-shadow-pill:
+    0 1px 2px rgba(15, 23, 42, 0.045),
+    0 5px 14px rgba(15, 23, 42, 0.05);
+  --lg-shadow-button:
+    0 1px 3px rgba(15, 23, 42, 0.055),
+    0 6px 16px rgba(15, 23, 42, 0.06);
+  --lg-shadow-composer:
+    0 2px 8px rgba(15, 23, 42, 0.045),
+    0 16px 40px rgba(15, 23, 42, 0.08),
+    0 30px 64px rgba(15, 23, 42, 0.045);
+  --lg-shadow-panel:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 12px 32px rgba(15, 23, 42, 0.06);
+  --lg-shadow-popover:
+    0 4px 14px rgba(15, 23, 42, 0.07),
+    0 22px 54px rgba(15, 23, 42, 0.14),
+    0 34px 76px rgba(15, 23, 42, 0.075);
+  --lg-shadow-toast:
+    0 4px 14px rgba(15, 23, 42, 0.07),
+    0 18px 42px rgba(15, 23, 42, 0.12);
+  --lg-shadow-seg-thumb:
+    0 1px 3px rgba(15, 23, 42, 0.10),
+    0 3px 10px rgba(15, 23, 42, 0.06);
+
+  /* Luminous Inset Fresnel + Dual-Arc Bezel Stack (Pure Light, Zero Dark Edge) */
+  --lg-inset-rim:
+    inset 0 1px 0 0 var(--lg-rim-top),
+    inset 1px 0 0 0 var(--lg-rim-left),
+    inset -0.75px -0.75px 0 0 var(--lg-rim-echo),
+    inset 0 -8px 14px -10px var(--lg-caustic-bottom),
+    inset 0 0 12px -6px var(--lg-prism-glow);
+
+  /* Spring Easing Curves (sampled from bilalgursen/liquid-glass ARRIVE spring:
+     mass=1, stiffness=256, damping=19.2 => omega=16, zeta=0.6) */
+  --lg-ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  --lg-spring-pop: linear(
+    0, 0.094, 0.303, 0.54, 0.752, 0.914, 1.02, 1.076, 1.094, 1.089,
+    1.07, 1.048, 1.027, 1.011, 1, 0.993, 0.991, 0.991, 0.993, 0.995, 1
+  );
+  --lg-spring-gentle: linear(
+    0, 0.076, 0.241, 0.442, 0.635, 0.793, 0.909, 0.985, 1.028, 1.046,
+    1.048, 1.04, 1.029, 1.017, 1.008, 1.002, 0.998, 0.997, 0.998, 0.999, 1
+  );
+  --lg-pop-duration: 0.30s;
+  --lg-toast-duration: 0.38s;
+}
+
+/* ---------- Dark Mode: Deep Obsidian Liquid Glass ---------- */
+[data-color-scheme="dark"],
+[data-theme="dark"],
+.dark {
+  --lg-tint-sidebar: rgba(24, 24, 30, 0.62);
+  --lg-tint-toolbar: rgba(30, 30, 38, 0.60);
+  --lg-tint-pill: rgba(38, 38, 46, 0.58);
+  --lg-tint-button: rgba(42, 42, 52, 0.60);
+  --lg-tint-composer: rgba(28, 28, 35, 0.68);
+  --lg-tint-panel: rgba(24, 25, 32, 0.72);
+  --lg-tint-popover: rgba(28, 28, 36, 0.78);
+  --lg-tint-toast: rgba(30, 30, 38, 0.80);
+  --lg-tint-seg-track: rgba(255, 255, 255, 0.085);
+  --lg-tint-seg-thumb: rgba(74, 74, 84, 0.88);
+  --lg-tint-seg-travel: rgba(255, 255, 255, 0.16);
+  --lg-tint-pill-flat: rgba(36, 38, 46, 0.86);
+  --lg-tint-button-flat: rgba(42, 44, 54, 0.88);
+  --lg-tint-panel-flat: rgba(28, 30, 38, 0.90);
+
+  --lg-accent-bg: rgba(10, 132, 255, 0.88);
+  --lg-accent-bg-hover: rgba(38, 148, 255, 0.94);
+  --lg-accent-shadow:
+    0 2px 8px rgba(10, 132, 255, 0.34),
+    0 10px 26px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.40),
+    inset 1px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 -0.5px 0 rgba(0, 0, 0, 0.35);
+
+  --lg-sat: 185%;
+  --lg-bright: 1.07;
+
+  /* Soft luminous silver-glass inner rim (Zero harsh panel outlines) */
+  --lg-rim-top: rgba(255, 255, 255, 0.20);
+  --lg-rim-left: rgba(255, 255, 255, 0.10);
+  --lg-rim-echo: rgba(255, 255, 255, 0.07);
+  --lg-caustic-bottom: rgba(150, 195, 255, 0.10);
+  --lg-prism-glow: rgba(160, 200, 255, 0.07);
+  --lg-sheen-surface: linear-gradient(
+    142deg,
+    rgba(255, 255, 255, 0.065) 0%,
+    rgba(255, 255, 255, 0.012) 18%,
+    rgba(255, 255, 255, 0.00) 50%,
+    rgba(170, 205, 255, 0.032) 100%
+  );
+  --lg-text-on-glass: #f5f5f7;
+  --lg-text-muted-on-glass: #aeaeb2;
+
+  --lg-shadow-sidebar:
+    0 2px 8px rgba(0, 0, 0, 0.30),
+    0 18px 48px rgba(0, 0, 0, 0.46);
+  --lg-shadow-toolbar:
+    0 2px 8px rgba(0, 0, 0, 0.32),
+    0 12px 32px rgba(0, 0, 0, 0.44);
+  --lg-shadow-dock:
+    0 4px 12px rgba(0, 0, 0, 0.38),
+    0 18px 46px rgba(0, 0, 0, 0.52);
+  --lg-shadow-pill:
+    0 1px 4px rgba(0, 0, 0, 0.28),
+    0 6px 18px rgba(0, 0, 0, 0.32);
+  --lg-shadow-button:
+    0 2px 6px rgba(0, 0, 0, 0.30),
+    0 8px 22px rgba(0, 0, 0, 0.36);
+  --lg-shadow-composer:
+    0 4px 14px rgba(0, 0, 0, 0.32),
+    0 22px 52px rgba(0, 0, 0, 0.48);
+  --lg-shadow-panel:
+    0 2px 8px rgba(0, 0, 0, 0.28),
+    0 14px 38px rgba(0, 0, 0, 0.38);
+  --lg-shadow-popover:
+    0 6px 18px rgba(0, 0, 0, 0.42),
+    0 26px 64px rgba(0, 0, 0, 0.62);
+  --lg-shadow-toast:
+    0 4px 14px rgba(0, 0, 0, 0.38),
+    0 18px 44px rgba(0, 0, 0, 0.54);
+  --lg-shadow-seg-thumb:
+    0 1px 4px rgba(0, 0, 0, 0.40),
+    0 4px 12px rgba(0, 0, 0, 0.28);
+
+  --lg-inset-rim:
+    inset 0 1px 0 0 var(--lg-rim-top),
+    inset 1px 0 0 0 var(--lg-rim-left),
+    inset -0.75px -0.75px 0 0 var(--lg-rim-echo),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.055),
+    inset 0 -8px 14px -10px var(--lg-caustic-bottom);
+}
+
+/* ==========================================================================
+   Base Liquid Glass Material Core
+   - `:where()` keeps specificity at 0 so layout classes (`position: fixed`,
+     `sticky`, `border-radius`, `z-index`) in styles.css always win cleanly.
+   - Zero `transform` toggling on backdrop-filter hosts -> zero compositor
+     layer teardown/re-promotion flashing on macOS Chrome.
+   ========================================================================== */
+
+:where([data-glass]) {
+  position: relative;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  --lg-blur: var(--lg-blur-panel);
+  --lg-bg: var(--lg-tint-panel);
+  --lg-shadow: var(--lg-shadow-panel);
+}
+
+[data-glass]:not([data-glass="segmented"]) {
+  border-color: transparent;
+  background-color: var(--lg-bg);
+  background-image: var(--lg-sheen-surface);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  box-shadow: var(--lg-inset-rim), var(--lg-shadow);
+  transition:
+    background-color 0.2s var(--lg-ease-apple),
+    box-shadow 0.22s var(--lg-ease-apple);
+}
+
+/* Top-level floating chrome compositor stabilization (macOS Metal/Skia) */
+[data-glass="sidebar"],
+[data-glass="toolbar"],
+[data-glass="dock"],
+[data-glass="composer"],
+[data-glass="popover"],
+[data-glass="toast"],
+dialog[open] > [data-glass] {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: layout style;
+}
+
+/* ==========================================================================
+   Scrollable Grid / In-Flow Compositor Guard (macOS Chrome Metal/Skia)
+   Repeating pills, badges, and buttons inside scrolling `#view` grids/cards
+   MUST NOT spawn dozens of nested `backdrop-filter` render passes alongside
+   the fixed sidebar & topbar (which triggers whole-viewport Metal render-pass
+   cache drops / screen flicker during scroll & hover). They keep our exact
+   Fresnel specular rims + airy shadows with crisp translucent-solid tints.
+   True floating surfaces inside `#view` (composer, toolbar, dock, popover,
+   segmented) keep full hardware-accelerated `backdrop-filter`.
+   ========================================================================== */
+#view [data-glass="pill"],
+#view [data-glass="capsule"],
+#view [data-glass="button"]:not([data-glass-tint="accent"]):not([data-glass-variant="accent"]):not(.lg-accent),
+#view [data-glass="card"],
+.resource-card [data-glass],
+.template-card [data-glass],
+.file-card [data-glass],
+.space-card [data-glass],
+.folder-card [data-glass],
+.explore-grid [data-glass]:not([data-glass="popover"]),
+.media-mosaic [data-glass]:not([data-glass="popover"]),
+.skills-grid [data-glass]:not([data-glass="popover"]),
+.template-grid [data-glass]:not([data-glass="popover"]),
+.templates-grid [data-glass]:not([data-glass="popover"]),
+.files-grid [data-glass]:not([data-glass="popover"]) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  isolation: auto;
+}
+#view [data-glass="pill"]:not([data-glass-tint="accent"]):not([data-glass-variant="accent"]):not(.lg-accent),
+#view [data-glass="capsule"]:not([data-glass-tint="accent"]):not([data-glass-variant="accent"]):not(.lg-accent) {
+  --lg-bg: var(--lg-tint-pill-flat);
+}
+#view [data-glass="button"]:not([data-glass-tint="accent"]):not([data-glass-variant="accent"]):not(.lg-accent) {
+  --lg-bg: var(--lg-tint-button-flat);
+}
+#view [data-glass="card"] {
+  --lg-bg: var(--lg-tint-panel-flat);
+}
+
+/* ==========================================================================
+   Declarative Surface Profiles
+   ========================================================================== */
+
+/* 1. Detached Floating Liquid Glass Sidebar Island */
+[data-glass="sidebar"] {
+  --lg-bg: var(--lg-tint-sidebar);
+  --lg-blur: var(--lg-blur-sidebar);
+  --lg-shadow: var(--lg-shadow-sidebar);
+}
+:where([data-glass="sidebar"]) {
+  border-radius: 22px;
+}
+
+/* 2. Floating Toolbar & Bottom Editor Dock Capsules */
+[data-glass="toolbar"] {
+  --lg-bg: var(--lg-tint-toolbar);
+  --lg-blur: var(--lg-blur-toolbar);
+  --lg-shadow: var(--lg-shadow-toolbar);
+}
+[data-glass="dock"] {
+  --lg-bg: var(--lg-tint-toolbar);
+  --lg-blur: var(--lg-blur-toolbar);
+  --lg-shadow: var(--lg-shadow-dock);
+}
+:where([data-glass="toolbar"], [data-glass="dock"]) {
+  border-radius: 9999px;
+}
+
+/* 3. Interactive Glass Pill / Chip / Capsule */
+[data-glass="pill"],
+[data-glass="capsule"] {
+  --lg-bg: var(--lg-tint-pill);
+  --lg-blur: var(--lg-blur-pill);
+  --lg-shadow: var(--lg-shadow-pill);
+}
+:where([data-glass="pill"], [data-glass="capsule"]) {
+  border-radius: 9999px;
+}
+
+/* 4. Tactile Glass Button (Clear or Tinted Accent) */
+[data-glass="button"] {
+  --lg-bg: var(--lg-tint-button);
+  --lg-blur: var(--lg-blur-button);
+  --lg-shadow: var(--lg-shadow-button);
+  cursor: pointer;
+}
+:where([data-glass="button"]) {
+  border-radius: 9999px;
+}
+
+/* Tinted Apple System Blue Liquid Glass (Buttons & Active Pills) */
+[data-glass][data-glass-tint="accent"],
+[data-glass][data-glass-variant="accent"],
+[data-glass="button"].lg-accent,
+[data-glass="pill"].lg-accent {
+  --lg-bg: var(--lg-accent-bg);
+  --lg-shadow: var(--lg-accent-shadow);
+  color: #ffffff;
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.30) 0%,
+    rgba(255, 255, 255, 0.04) 44%,
+    rgba(0, 35, 95, 0.12) 100%
+  );
+}
+[data-glass][data-glass-tint="accent"]:hover:not(:disabled):not([aria-disabled="true"]),
+[data-glass][data-glass-variant="accent"]:hover:not(:disabled):not([aria-disabled="true"]) {
+  --lg-bg: var(--lg-accent-bg-hover);
+}
+
+/* Active pressed state for clear glass pills — refined neutral frosted clarity
+   (accent blue is reserved strictly for [data-glass-tint="accent"] primary CTAs) */
+[data-glass="pill"][aria-pressed="true"]:not([data-glass-tint="accent"]):not([data-glass-variant="accent"]):not(.lg-accent),
+[data-glass="pill"].active:not([data-glass-tint="accent"]):not([data-glass-variant="accent"]):not(.lg-accent) {
+  --lg-bg: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -0.5px 0 rgba(15, 23, 42, 0.04),
+    0 2px 8px rgba(15, 23, 42, 0.09),
+    0 1px 2px rgba(15, 23, 42, 0.05);
+}
+[data-color-scheme="dark"] [data-glass="pill"][aria-pressed="true"]:not([data-glass-tint="accent"]):not([data-glass-variant="accent"]):not(.lg-accent),
+[data-color-scheme="dark"] [data-glass="pill"].active:not([data-glass-tint="accent"]):not([data-glass-variant="accent"]):not(.lg-accent) {
+  --lg-bg: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 3px 12px rgba(0, 0, 0, 0.36);
+}
+
+/* 5. Flagship AI Composer / Input Glass Capsule */
+[data-glass="composer"],
+[data-glass="input"] {
+  --lg-bg: var(--lg-tint-composer);
+  --lg-blur: var(--lg-blur-composer);
+  --lg-shadow: var(--lg-shadow-composer);
+}
+:where([data-glass="composer"]) {
+  border-radius: 24px;
+}
+[data-glass="composer"]:focus-within {
+  box-shadow:
+    var(--lg-inset-rim),
+    0 6px 24px rgba(0, 122, 255, 0.11),
+    var(--lg-shadow-composer);
+}
+[data-color-scheme="dark"] [data-glass="composer"]:focus-within {
+  box-shadow:
+    var(--lg-inset-rim),
+    0 8px 30px rgba(10, 132, 255, 0.20),
+    var(--lg-shadow-composer);
+}
+
+/* 6. Readability-First Frosted Content Panel / Card */
+[data-glass="panel"],
+[data-glass="card"] {
+  --lg-bg: var(--lg-tint-panel);
+  --lg-blur: var(--lg-blur-panel);
+  --lg-shadow: var(--lg-shadow-panel);
+}
+:where([data-glass="panel"], [data-glass="card"]) {
+  border-radius: 20px;
+}
+
+/* 7. Floating Glass Popover, Context Menu, Spotlight Sheet, Drawer */
+[data-glass="popover"],
+[data-glass="menu"],
+[data-glass="sheet"],
+[data-glass="modal"] {
+  --lg-bg: var(--lg-tint-popover);
+  --lg-blur: var(--lg-blur-popover);
+  --lg-shadow: var(--lg-shadow-popover);
+}
+:where([data-glass="popover"], [data-glass="menu"], [data-glass="sheet"], [data-glass="modal"]) {
+  border-radius: 20px;
+}
+
+@keyframes lg-popover-arrive {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes lg-sheet-arrive {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.972);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes lg-backdrop-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+[data-glass="popover"].open,
+[data-glass="popover"][open],
+[data-glass="popover"][data-open="true"],
+[data-glass="menu"].open,
+[data-glass="sheet"].open,
+[data-glass="modal"].open {
+  animation: lg-popover-arrive var(--lg-pop-duration) var(--lg-spring-gentle) both;
+}
+
+dialog[open] > [data-glass="panel"],
+dialog[open] > [data-glass="sheet"],
+dialog[open] > [data-glass="modal"],
+dialog[open] > .auth-sheet,
+dialog[open] > .settings-shell,
+dialog[open] > .gallery-modal,
+.spot-scrim.open > [data-glass="panel"] {
+  animation: lg-sheet-arrive 0.34s var(--lg-spring-gentle) both;
+}
+
+dialog[open]::backdrop {
+  animation: lg-backdrop-in 0.20s var(--lg-ease-apple) both;
+}
+
+/* 8. Floating Liquid Glass Toast (bilalgursen ARRIVE timing) */
+[data-glass="toast"] {
+  --lg-bg: var(--lg-tint-toast);
+  --lg-blur: var(--lg-blur-toast);
+  --lg-shadow: var(--lg-shadow-toast);
+}
+:where([data-glass="toast"]) {
+  border-radius: 9999px;
+}
+
+@keyframes lg-toast-arrive {
+  0% {
+    opacity: 0;
+    scale: 0.92;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+[data-glass="toast"].show,
+[data-glass="toast"][data-show="true"] {
+  animation: lg-toast-arrive var(--lg-toast-duration) var(--lg-spring-gentle) both;
+}
+
+/* ==========================================================================
+   9. Liquid Glass Segmented Control ([data-glass="segmented"])
+      - Recessed translucent track (zero hard borders)
+      - Auto-managed spring glass thumb (.lg-seg-thumb) with velocity squash &
+        stretch, clear-glass travel morph, and cross-rerender glide continuity
+   ========================================================================== */
+
+[data-glass="segmented"] {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: var(--lg-tint-seg-track);
+  -webkit-backdrop-filter: blur(16px) saturate(var(--lg-sat));
+  backdrop-filter: blur(16px) saturate(var(--lg-sat));
+  box-shadow:
+    inset 0 0.5px 1.5px rgba(15, 23, 42, 0.055),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+  touch-action: pan-y;
+}
+:where([data-glass="segmented"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9999px;
+}
+
+[data-color-scheme="dark"] [data-glass="segmented"] {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+}
+
+/* Lift segment buttons cleanly above the spring thumb */
+[data-glass="segmented"] > :not([data-lg-internal="true"]):not(.lg-seg-thumb) {
+  position: relative;
+  z-index: 2;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: color 0.18s ease, opacity 0.18s ease;
+}
+
+/* Permanently promoted GPU layer for silky zero-flicker spring gliding */
+.lg-seg-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  border-radius: 9999px;
+  background-color: var(--lg-tint-seg-thumb);
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.12) 44%,
+    rgba(255, 255, 255, 0.00) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 1px 0 0 rgba(255, 255, 255, 0.65),
+    inset -0.5px -0.5px 0 rgba(255, 255, 255, 0.50),
+    var(--lg-shadow-seg-thumb);
+  will-change: transform;
+  opacity: 0;
+  transition:
+    opacity 0.16s ease,
+    background-color 0.2s var(--lg-ease-apple),
+    box-shadow 0.2s var(--lg-ease-apple);
+}
+
+[data-color-scheme="dark"] .lg-seg-thumb {
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.02) 34%,
+    rgba(255, 255, 255, 0.00) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 1px 0 0 rgba(255, 255, 255, 0.14),
+    var(--lg-shadow-seg-thumb);
+}
+
+.lg-seg-thumb.lg-ready {
+  opacity: 1;
+}
+
+/* Clear-glass optical lens morph while gliding or dragging across segments */
+[data-glass="segmented"][data-lg-traveling="true"] > .lg-seg-thumb {
+  background-color: var(--lg-tint-seg-travel);
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.98),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 10px rgba(255, 255, 255, 0.22),
+    0 4px 16px rgba(15, 23, 42, 0.12);
+}
+[data-color-scheme="dark"] [data-glass="segmented"][data-lg-traveling="true"] > .lg-seg-thumb {
+  box-shadow:
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.48),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 10px rgba(180, 215, 255, 0.14),
+    0 6px 20px rgba(0, 0, 0, 0.44);
+}
+
+/* ==========================================================================
+   Interactive Specular Hover, Press & Pulse States (Zero Layer Thrash)
+   ========================================================================== */
+
+[data-glass-interactive]:not([data-glass]) {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-glass="button"]:not(:disabled):not([aria-disabled="true"]):hover,
+[data-glass="pill"]:not(:disabled):not([aria-disabled="true"]):hover,
+[data-glass-interactive][data-glass]:not(:disabled):not([aria-disabled="true"]):hover {
+  background-color: color-mix(in srgb, var(--lg-bg) 88%, #ffffff 12%);
+  box-shadow:
+    var(--lg-inset-rim),
+    0 2px 6px rgba(15, 23, 42, 0.06),
+    0 10px 26px rgba(15, 23, 42, 0.09);
+}
+[data-color-scheme="dark"] [data-glass="button"]:not(:disabled):not([aria-disabled="true"]):hover,
+[data-color-scheme="dark"] [data-glass="pill"]:not(:disabled):not([aria-disabled="true"]):hover,
+[data-color-scheme="dark"] [data-glass-interactive][data-glass]:not(:disabled):not([aria-disabled="true"]):hover {
+  background-color: color-mix(in srgb, var(--lg-bg) 86%, #ffffff 14%);
+  box-shadow:
+    var(--lg-inset-rim),
+    0 3px 10px rgba(0, 0, 0, 0.34),
+    0 14px 34px rgba(0, 0, 0, 0.46);
+}
+
+/* Tactile luminous press sheen (pure specular/shadow response — zero transform
+   re-promotion flicker on backdrop-filter layers) */
+[data-glass][data-lg-pressed="true"]:not(:disabled):not([aria-disabled="true"]),
+[data-glass="button"]:active:not(:disabled):not([aria-disabled="true"]),
+[data-glass="pill"]:active:not(:disabled):not([aria-disabled="true"]) {
+  background-color: color-mix(in srgb, var(--lg-bg) 80%, #ffffff 20%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 16px rgba(255, 255, 255, 0.28),
+    0 1px 3px rgba(15, 23, 42, 0.08);
+}
+[data-color-scheme="dark"] [data-glass][data-lg-pressed="true"]:not(:disabled):not([aria-disabled="true"]),
+[data-color-scheme="dark"] [data-glass="button"]:active:not(:disabled):not([aria-disabled="true"]),
+[data-color-scheme="dark"] [data-glass="pill"]:active:not(:disabled):not([aria-disabled="true"]) {
+  background-color: color-mix(in srgb, var(--lg-bg) 78%, #ffffff 22%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 0 16px rgba(255, 255, 255, 0.12),
+    0 1px 4px rgba(0, 0, 0, 0.42);
+}
+
+/* Brief luminous pulse feedback (LiquidGlass.pulse(el)) */
+[data-glass][data-lg-pulse="true"] {
+  box-shadow:
+    var(--lg-inset-rim),
+    0 0 22px rgba(0, 122, 255, 0.24),
+    var(--lg-shadow);
+}
+
+/* Disabled interactive glass stays calm and flat */
+[data-glass]:disabled,
+[data-glass][aria-disabled="true"] {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Active AI Generation Breathing Specular Rim ([data-glass-busy="true"])
+   Restrained Apple Intelligence iridescent halo.
+   ========================================================================== */
+
+@keyframes lg-busy-breathe {
+  0%, 100% {
+    box-shadow:
+      var(--lg-inset-rim),
+      0 0 18px rgba(0, 122, 255, 0.16),
+      0 0 34px rgba(175, 82, 222, 0.10),
+      var(--lg-shadow);
+  }
+  50% {
+    box-shadow:
+      var(--lg-inset-rim),
+      0 0 26px rgba(90, 160, 255, 0.26),
+      0 0 46px rgba(191, 90, 242, 0.16),
+      var(--lg-shadow);
+  }
+}
+
+@keyframes lg-busy-breathe-dark {
+  0%, 100% {
+    box-shadow:
+      var(--lg-inset-rim),
+      0 0 20px rgba(10, 132, 255, 0.24),
+      0 0 38px rgba(191, 90, 242, 0.16),
+      var(--lg-shadow);
+  }
+  50% {
+    box-shadow:
+      var(--lg-inset-rim),
+      0 0 28px rgba(94, 168, 255, 0.36),
+      0 0 48px rgba(212, 118, 255, 0.24),
+      var(--lg-shadow);
+  }
+}
+
+[data-glass][data-glass-busy="true"]:not([data-glass="segmented"]) {
+  animation: lg-busy-breathe 2.6s ease-in-out infinite;
+}
+[data-color-scheme="dark"] [data-glass][data-glass-busy="true"]:not([data-glass="segmented"]) {
+  animation: lg-busy-breathe-dark 2.6s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Accessibility: Reduced Motion & Reduced Transparency
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-glass],
+  [data-glass][data-glass-busy="true"],
+  [data-glass="popover"].open,
+  [data-glass="popover"][open],
+  [data-glass="popover"][data-open="true"],
+  [data-glass="menu"].open,
+  [data-glass="sheet"].open,
+  [data-glass="modal"].open,
+  [data-glass="toast"].show,
+  [data-glass="toast"][data-show="true"],
+  dialog[open] > [data-glass="panel"],
+  dialog[open] > [data-glass="sheet"],
+  dialog[open] > [data-glass="modal"],
+  dialog[open] > .auth-sheet,
+  dialog[open] > .settings-shell,
+  dialog[open] > .gallery-modal,
+  .spot-scrim.open > [data-glass="panel"],
+  dialog[open]::backdrop {
+    animation: none !important;
+    transition: opacity 0.12s ease !important;
+  }
+
+  [data-glass][data-glass-busy="true"]:not([data-glass="segmented"]) {
+    box-shadow:
+      var(--lg-inset-rim),
+      0 0 18px rgba(0, 122, 255, 0.16),
+      var(--lg-shadow);
+  }
+
+  .lg-seg-thumb {
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  [data-color-scheme="light"] {
+    --lg-tint-sidebar: rgba(248, 248, 250, 0.96);
+    --lg-tint-toolbar: rgba(250, 250, 252, 0.96);
+    --lg-tint-pill: rgba(250, 250, 252, 0.96);
+    --lg-tint-button: rgba(250, 250, 252, 0.96);
+    --lg-tint-composer: rgba(255, 255, 255, 0.98);
+    --lg-tint-panel: rgba(255, 255, 255, 0.97);
+    --lg-tint-popover: rgba(255, 255, 255, 0.98);
+    --lg-tint-toast: rgba(255, 255, 255, 0.98);
+  }
+  [data-color-scheme="dark"],
+  [data-theme="dark"],
+  .dark {
+    --lg-tint-sidebar: rgba(28, 28, 32, 0.96);
+    --lg-tint-toolbar: rgba(34, 34, 38, 0.96);
+    --lg-tint-pill: rgba(40, 40, 46, 0.96);
+    --lg-tint-button: rgba(42, 42, 48, 0.96);
+    --lg-tint-composer: rgba(34, 34, 38, 0.98);
+    --lg-tint-panel: rgba(30, 30, 34, 0.97);
+    --lg-tint-popover: rgba(32, 32, 36, 0.98);
+    --lg-tint-toast: rgba(34, 34, 40, 0.98);
+  }
+}

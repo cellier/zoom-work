@@ -1,0 +1,12 @@
+{
+  "repo": "git.zoom.us/internal/design/zoomkit-design-system",
+  "commit": "771bfc16623470353df67b07d48dce885cf11e63",
+  "branch": "main",
+  "designSystemCommit": "771bfc16623470353df67b07d48dce885cf11e63",
+  "webComponentsVersion": "0.1.24",
+  "system": "desktop",
+  "uncommittedChanges": false,
+  "builtAt": "2026-12-15T02:04:01Z",
+  "elements": 167,
+  "icons": 2279
+}

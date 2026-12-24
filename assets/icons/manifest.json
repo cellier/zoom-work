@@ -1,0 +1,17 @@
+{
+  "canvas": "assets/icons/file-canvas.png",
+  "paper": "assets/icons/file-paper.png",
+  "sheets": "assets/icons/file-sheets.png",
+  "slides": "assets/icons/file-slides.png",
+  "webpage": "assets/icons/file-webpage.png",
+  "table": "assets/icons/file-table.png",
+  "whiteboard": "assets/icons/file-whiteboard.png",
+  "video": "assets/icons/file-video.png",
+  "form": "assets/icons/file-form.png",
+  "folder": "assets/icons/file-folder.png",
+  "space": "assets/icons/file-space.png",
+  "notes": "assets/icons/file-paper.png",
+  "diagram": "assets/icons/file-whiteboard.png",
+  "upload": "assets/icons/file-canvas.png",
+  "image": "assets/icons/file-webpage.png"
+}
