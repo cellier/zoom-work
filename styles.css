@@ -10585,3 +10585,54 @@ html.theme-transitioning .collapsed-rail {
 .app.is-scrolled .scroll-canopy {
   opacity: 1;
 }
+
+
+/* ============================================================================
+   Wave 31 — Uniform Sidebar Primary Ink & Quiet Pinned Section Header
+   ============================================================================ */
+#nav .nav-row,
+#nav .nav-row .nav-label,
+#nav .nav-row zk-icon,
+#nav .nav-split,
+#nav .nav-split .nav-label,
+#nav .nav-split zk-icon,
+#nav #filesWrap,
+#nav #filesWrap .nav-label,
+#nav #filesWrap zk-icon,
+#nav #newWrap,
+#nav #newWrap .nav-label,
+#nav #newWrap zk-icon,
+#nav .pin-item,
+#nav .pin-item .pin-label,
+#nav .pin-item .nav-label,
+#nav .pin-item .pin-link,
+#nav .pin-item zk-icon,
+#collapsedRail .rail-pill-btn,
+#collapsedRail .rail-pill-lbl,
+#collapsedRail .rail-pill-btn zk-icon {
+  color: var(--ink-primary) !important;
+}
+
+#nav .nav-row:not(.active):not([selected]) .nav-label,
+#nav .nav-split:not(.active) .nav-label,
+#nav .pin-item:not(.active) .pin-label,
+#nav .pin-item:not(.active) .nav-label {
+  font-weight: 500;
+}
+#nav .nav-row.active .nav-label,
+#nav .nav-row[selected] .nav-label,
+#nav .nav-split.active .nav-label,
+#nav #filesWrap.active .nav-label,
+#nav #newWrap.active .nav-label,
+#nav .pin-item.active .pin-label,
+#nav .pin-item.active .nav-label {
+  font-weight: 600;
+}
+
+/* Quiet macOS sidebar section header ("Pinned") */
+#nav .pin-header,
+#nav .pin-header *,
+#nav .pin-header:hover,
+#nav .pin-header:hover * {
+  color: var(--ink-tertiary) !important;
+}
