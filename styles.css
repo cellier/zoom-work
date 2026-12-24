@@ -7588,7 +7588,7 @@ dialog.work-dialog.is-plans-modal {
   border-radius: 999px;
   border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
   background: var(--surface-pill, rgba(15, 23, 42, 0.04));
-  color: var(--text-2, #5b6270);
+  color: var(--ink-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7596,8 +7596,8 @@ dialog.work-dialog.is-plans-modal {
   transition: background 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 .ex-search-trigger:hover {
-  background: var(--surface-hover, rgba(15, 23, 42, 0.08));
-  color: var(--text-1, #111827);
+  background: var(--hover-row);
+  color: var(--ink-primary);
 }
 .ex-search-wrap.is-expanded .ex-search-trigger {
   display: none;
@@ -7627,7 +7627,7 @@ dialog.work-dialog.is-plans-modal {
   border-radius: 999px;
   border: none;
   background: transparent;
-  color: var(--text-3, #868e9c);
+  color: var(--ink-tertiary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7637,7 +7637,7 @@ dialog.work-dialog.is-plans-modal {
 }
 .ex-search-clear:hover {
   background: rgba(15, 23, 42, 0.08);
-  color: var(--text-1, #111827);
+  color: var(--ink-primary);
 }
 
 /* 2. Clickable Author & Quiet Community Metrics Row */
@@ -7660,7 +7660,7 @@ dialog.work-dialog.is-plans-modal {
 .ex-author-btn:hover span {
   text-decoration: underline;
   text-underline-offset: 2px;
-  color: var(--text-1, #111827);
+  color: var(--ink-primary);
 }
 .ex-author-btn.is-light {
   color: rgba(255, 255, 255, 0.88);
@@ -7767,12 +7767,12 @@ dialog.work-dialog.is-plans-modal {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: var(--text-1, #111827);
+  color: var(--ink-primary);
 }
 .ex-comments-count {
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-3, #868e9c);
+  color: var(--ink-tertiary);
   background: var(--surface-pill, rgba(15, 23, 42, 0.05));
   padding: 2px 8px;
   border-radius: 999px;
@@ -7789,7 +7789,7 @@ dialog.work-dialog.is-plans-modal {
   border-radius: 999px;
   border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.12));
   background: var(--surface-input, rgba(15, 23, 42, 0.03));
-  color: var(--text-1, #111827);
+  color: var(--ink-primary);
   padding: 0 14px;
   font-size: 13.5px;
   outline: none;
@@ -7797,7 +7797,7 @@ dialog.work-dialog.is-plans-modal {
 }
 .ex-comment-input:focus {
   border-color: var(--accent, #007aff);
-  background: var(--bg-card, #ffffff);
+  background: var(--surface-elevated);
 }
 .ex-comment-submit {
   height: 34px;
@@ -7813,7 +7813,7 @@ dialog.work-dialog.is-plans-modal {
 .ex-comments-empty {
   margin: 4px 0 0;
   font-size: 13px;
-  color: var(--text-3, #868e9c);
+  color: var(--ink-tertiary);
 }
 .ex-comment-item {
   display: flex;
@@ -7840,17 +7840,17 @@ dialog.work-dialog.is-plans-modal {
 .ex-comment-author {
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-1, #111827);
+  color: var(--ink-primary);
 }
 .ex-comment-time {
   font-size: 11.5px;
-  color: var(--text-3, #868e9c);
+  color: var(--ink-tertiary);
 }
 .ex-comment-text {
   margin: 0 0 6px;
   font-size: 13.5px;
   line-height: 1.48;
-  color: var(--text-1, #1f2937);
+  color: var(--ink-primary);
 }
 .ex-comment-like {
   display: inline-flex;
@@ -7861,13 +7861,13 @@ dialog.work-dialog.is-plans-modal {
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--text-3, #868e9c);
+  color: var(--ink-tertiary);
   font-size: 11.5px;
   cursor: pointer;
 }
 .ex-comment-like:hover {
-  background: var(--surface-hover, rgba(15, 23, 42, 0.06));
-  color: var(--text-1, #111827);
+  background: var(--hover-row);
+  color: var(--ink-primary);
 }
 .ex-comment-like.is-upvoted {
   color: #007aff;
@@ -7887,7 +7887,7 @@ dialog.work-dialog.is-plans-modal {
   gap: 5px;
   border: none;
   background: transparent;
-  color: var(--text-2, #5b6270);
+  color: var(--ink-secondary);
   font-size: 13.5px;
   font-weight: 500;
   padding: 5px 10px 5px 4px;
@@ -7896,8 +7896,8 @@ dialog.work-dialog.is-plans-modal {
   transition: background 140ms ease, color 140ms ease;
 }
 .creator-back-btn:hover {
-  background: var(--surface-hover, rgba(15, 23, 42, 0.06));
-  color: var(--text-1, #111827);
+  background: var(--hover-row);
+  color: var(--ink-primary);
 }
 .creator-banner {
   position: relative;
@@ -7952,7 +7952,7 @@ dialog.work-dialog.is-plans-modal {
   line-height: 1.18;
   font-weight: 700;
   letter-spacing: -0.025em;
-  color: var(--text-1, #111827);
+  color: var(--ink-primary);
 }
 .creator-verified {
   display: inline-flex;
@@ -7961,7 +7961,7 @@ dialog.work-dialog.is-plans-modal {
 .creator-org-pill {
   font-size: 12px;
   font-weight: 500;
-  color: var(--text-2, #5b6270);
+  color: var(--ink-secondary);
   background: var(--surface-pill, rgba(15, 23, 42, 0.06));
   padding: 3px 10px;
   border-radius: 999px;
@@ -7973,7 +7973,7 @@ dialog.work-dialog.is-plans-modal {
   gap: 6px;
   margin-top: 6px;
   font-size: 13.5px;
-  color: var(--text-2, #5b6270);
+  color: var(--ink-secondary);
 }
 .creator-dot {
   opacity: 0.5;
@@ -7982,7 +7982,7 @@ dialog.work-dialog.is-plans-modal {
   margin: 8px 0 0;
   font-size: 14px;
   line-height: 1.48;
-  color: var(--text-2, #4b5563);
+  color: var(--ink-secondary);
   max-width: 640px;
 }
 .creator-actions {
@@ -8028,7 +8028,7 @@ dialog.work-dialog.is-plans-modal {
   gap: 24px;
   padding: 16px;
   border-radius: 22px;
-  background: var(--bg-card, #ffffff);
+  background: var(--surface-elevated);
   border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
 }
@@ -8052,7 +8052,7 @@ dialog.work-dialog.is-plans-modal {
   align-items: center;
   gap: 8px;
   font-size: 12.5px;
-  color: var(--text-3, #868e9c);
+  color: var(--ink-tertiary);
   margin-bottom: 10px;
 }
 .creator-hero-title {
@@ -8063,7 +8063,7 @@ dialog.work-dialog.is-plans-modal {
   font-size: 21px;
   font-weight: 650;
   letter-spacing: -0.02em;
-  color: var(--text-1, #111827);
+  color: var(--ink-primary);
   cursor: pointer;
   margin-bottom: 8px;
 }
@@ -8074,7 +8074,7 @@ dialog.work-dialog.is-plans-modal {
   margin: 0 0 16px;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--text-2, #5b6270);
+  color: var(--ink-secondary);
 }
 .creator-hero-foot {
   display: flex;
@@ -8092,20 +8092,20 @@ dialog.work-dialog.is-plans-modal {
 .creator-about-card {
   padding: 22px;
   border-radius: 20px;
-  background: var(--bg-card, #ffffff);
+  background: var(--surface-elevated);
   border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
 }
 .creator-about-card h3 {
   margin: 0 0 10px;
   font-size: 16px;
   font-weight: 650;
-  color: var(--text-1, #111827);
+  color: var(--ink-primary);
 }
 .creator-about-bio {
   margin: 0 0 18px;
   font-size: 14px;
   line-height: 1.55;
-  color: var(--text-2, #4b5563);
+  color: var(--ink-secondary);
 }
 .creator-about-rows {
   display: flex;
@@ -8122,7 +8122,7 @@ dialog.work-dialog.is-plans-modal {
   border-top: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.06));
 }
 .creator-about-k {
-  color: var(--text-3, #868e9c);
+  color: var(--ink-tertiary);
 }
 .creator-stat-list {
   display: grid;
@@ -8142,11 +8142,11 @@ dialog.work-dialog.is-plans-modal {
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--text-1, #111827);
+  color: var(--ink-primary);
 }
 .creator-stat-item span {
   font-size: 12px;
-  color: var(--text-3, #868e9c);
+  color: var(--ink-tertiary);
 }
 
 /* 5. Publish Files to Channel Modal */
@@ -8158,7 +8158,7 @@ dialog.work-dialog.is-plans-modal {
 .pub-modal-sub {
   margin: 0;
   font-size: 13.5px;
-  color: var(--text-2, #5b6270);
+  color: var(--ink-secondary);
 }
 .pub-file-list {
   display: flex;
@@ -8205,14 +8205,14 @@ dialog.work-dialog.is-plans-modal {
 .pub-file-name {
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--text-1, #111827);
+  color: var(--ink-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .pub-file-meta {
   font-size: 12px;
-  color: var(--text-3, #868e9c);
+  color: var(--ink-tertiary);
 }
 .pub-scope-seg {
   display: inline-flex;
@@ -8232,15 +8232,15 @@ dialog.work-dialog.is-plans-modal {
   border-radius: 999px;
   border: none;
   background: transparent;
-  color: var(--text-2, #5b6270);
+  color: var(--ink-secondary);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   transition: background 140ms ease, color 140ms ease;
 }
 .pub-scope-btn.is-active {
-  background: var(--bg-card, #ffffff);
-  color: var(--text-1, #111827);
+  background: var(--surface-elevated);
+  color: var(--ink-primary);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 
@@ -10101,3 +10101,194 @@ html[data-ai="off"] .meeting-continue-dock {
 }
 html[data-ai="off"] #settingsAiRailDot { display: none !important; }
 html[data-ai="off"] .ed-rb-sep:has(+ .ed-rb-ai) { display: none !important; }
+
+
+/* ============================================================================
+   Wave 29 — Apple Masterpiece Micro-Craft Polish
+   ============================================================================ */
+
+/* 1. Explore Templates Tier-2 Unclipped Single-Line Craft (1440px & 1280px) */
+.explore-page .page-subbar {
+  gap: 10px;
+}
+.explore-page .page-subbar-right {
+  gap: 5px;
+  flex-shrink: 0;
+}
+.explore-page .page-tab {
+  padding: 0 10px;
+  font-size: 13px;
+}
+@media (max-width: 1360px) {
+  .explore-page .page-tab {
+    padding: 0 8.5px;
+    font-size: 12.5px;
+  }
+  .explore-page .ghost-filter-btn {
+    padding: 0 9px;
+    font-size: 12.5px;
+  }
+}
+@media (max-width: 1200px) {
+  .explore-page .page-tabs {
+    padding-inline-end: 16px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 20px), transparent 100%);
+  }
+}
+
+/* 2. Whiteboard Editor (#/file/f3) Floating 20px Stage + Centered Dock */
+.editor-body.board-editor {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 6px 12px 12px !important;
+  background: transparent !important;
+  overflow: hidden !important;
+  position: relative !important;
+}
+.editor-body.board-editor .board-viewport {
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  overflow: auto;
+  background: #ffffff radial-gradient(var(--dot-color, rgba(15, 23, 42, 0.12)) 1.3px, transparent 1.3px) 0 0 / 24px 24px;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.045), inset 0 0 0 0.5px rgba(15, 23, 42, 0.05);
+}
+[data-color-scheme="dark"] .editor-body.board-editor .board-viewport {
+  background: #171920 radial-gradient(rgba(255, 255, 255, 0.11) 1.3px, transparent 1.3px) 0 0 / 24px 24px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.34), inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+}
+.editor.is-quiet-editor .board-dock {
+  position: absolute !important;
+  bottom: 22px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 14;
+}
+
+/* 3. Replace Remaining 1px Cage Borders with 0.5px Whisper Fresnel Rims */
+.pub-file-row {
+  border: 0 !important;
+  box-shadow: inset 0 0 0 0.5px rgba(15, 23, 42, 0.07);
+}
+[data-color-scheme="dark"] .pub-file-row {
+  border: 0 !important;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+.pub-file-row.is-published {
+  border: 0 !important;
+  background: rgba(0, 122, 255, 0.06) !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 122, 255, 0.28);
+}
+[data-color-scheme="dark"] .pub-file-row.is-published {
+  background: rgba(10, 132, 255, 0.12) !important;
+  box-shadow: inset 0 0 0 1px rgba(10, 132, 255, 0.36);
+}
+.creator-hero-card,
+.creator-about-card {
+  border: 0 !important;
+  box-shadow: var(--shadow-card);
+}
+.creator-about-row {
+  border-top-color: rgba(15, 23, 42, 0.05) !important;
+}
+[data-color-scheme="dark"] .creator-about-row {
+  border-top-color: rgba(255, 255, 255, 0.06) !important;
+}
+.ex-search-trigger {
+  border: 0 !important;
+  box-shadow: inset 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+}
+[data-color-scheme="dark"] .ex-search-trigger {
+  border: 0 !important;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+}
+.ex-comment-input {
+  border: 0 !important;
+  box-shadow: inset 0 0 0 0.5px rgba(15, 23, 42, 0.09);
+}
+[data-color-scheme="dark"] .ex-comment-input {
+  border: 0 !important;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+}
+.ex-comment-input:focus {
+  box-shadow: 0 0 0 2.5px var(--accent-blue-soft), inset 0 0 0 1px var(--accent-blue);
+}
+
+/* 4. Dark Mode Contrast, Solid Button Polarity & Subtle Harmonization */
+.ex-add-btn,
+.pub-pill.is-active {
+  background: #141417 !important;
+  color: #ffffff !important;
+}
+[data-color-scheme="dark"] .ex-add-btn,
+[data-color-scheme="dark"] .pub-pill.is-active {
+  background: #f5f5f7 !important;
+  color: #141417 !important;
+}
+[data-color-scheme="dark"] .ex-add-btn zk-icon,
+[data-color-scheme="dark"] .pub-pill.is-active zk-icon {
+  color: #141417 !important;
+}
+[data-color-scheme="dark"] .pub-vis-card.is-active {
+  background: rgba(10, 132, 255, 0.14);
+}
+[data-color-scheme="dark"] .pub-input:focus,
+[data-color-scheme="dark"] .pub-textarea:focus {
+  border-color: rgba(10, 132, 255, 0.55);
+}
+[data-color-scheme="dark"] .ws-mini-card {
+  background: #232632 !important;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+[data-color-scheme="dark"] .ws-mini-card .ws-mini-t {
+  color: #e5e7eb !important;
+}
+[data-color-scheme="dark"] .ws-mini-hero img {
+  filter: brightness(0.90);
+}
+[data-color-scheme="dark"] .ed-fx-sep {
+  background: rgba(255, 255, 255, 0.10);
+}
+html[data-color-scheme="light"] .editor-body.is-delined-web .web-code-pane {
+  background: var(--surface-sheet, #ffffff);
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.055), inset 0 0 0 0.5px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* 5. Tabular Numerals & Tactile Star/Like Micro-Bounce */
+.ex-stat-uses,
+.ex-stat-views,
+.ex-like-btn,
+.ex-metric-btn,
+.pub-live-views,
+.pub-live-metrics,
+.creator-stat-item strong,
+.creator-meta-row,
+.ex-detail-meta-row strong,
+.ex-related-dur,
+.watch-time,
+.watch-counter,
+.watch-creator-meta,
+.ed-status-txt,
+.ed-zoom-val {
+  font-variant-numeric: tabular-nums;
+}
+@keyframes starPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.26); }
+  100% { transform: scale(1); }
+}
+.ex-like-btn.is-liked zk-icon,
+.ed-top-ic.is-starred zk-icon,
+.watch-act-btn.is-liked zk-icon,
+.ex-metric-btn.is-upvoted zk-icon {
+  animation: starPop 220ms cubic-bezier(0.22, 1.4, 0.36, 1) 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ex-like-btn.is-liked zk-icon,
+  .ed-top-ic.is-starred zk-icon,
+  .watch-act-btn.is-liked zk-icon,
+  .ex-metric-btn.is-upvoted zk-icon {
+    animation: none !important;
+  }
+}

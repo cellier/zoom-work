@@ -1908,11 +1908,11 @@
           </div>
           ${exState.creator ? `<button type="button" class="ghost-filter-btn is-active" data-excreator-clear aria-label="Clear creator filter"><span>${esc(exState.creator)}</span>${kitIcon('xmark', 12)}</button>` : ''}
           ${showCategory ? `<button type="button" class="ghost-filter-btn${exState.category !== 'all' ? ' is-active' : ''}" data-ex-cat-menu aria-haspopup="true" aria-expanded="false">
-            <span>${exState.category === 'all' ? 'All categories' : esc(exState.category)}</span>
+            <span>${exState.category === 'all' ? 'Categories' : esc(exState.category)}</span>
             ${kitIcon('chevron.down', 12)}
           </button>` : ''}
           ${showTypes ? `<button type="button" class="ghost-filter-btn${exState.type !== 'all' ? ' is-active' : ''}" data-ex-type-menu aria-haspopup="true" aria-expanded="false">
-            ${exState.type === 'all' ? '<span>All types</span>' : `${fileIcon(exState.type, 15)}<span>${TYPES[exState.type].label}</span>`}
+            ${exState.type === 'all' ? '<span>Types</span>' : `${fileIcon(exState.type, 15)}<span>${TYPES[exState.type].label}</span>`}
             ${kitIcon('chevron.down', 12)}
           </button>` : ''}
           ${signedOut ? '' : `<button type="button" class="ghost-filter-btn${exState.scope !== 'all' ? ' is-active' : ''}" data-ex-scope-menu aria-haspopup="true" aria-expanded="false" aria-label="Scope filter">
@@ -2828,12 +2828,21 @@
       const notes = Array.isArray(c?.notes) ? c.notes : (Array.isArray(c) ? c : null);
       if (notes) {
         data.notes = notes;
-        const board = $('#boardCanvas', view);
+        const board = $('#boardStage', view) || $('#boardCanvas', view);
         if (board) {
-          board.innerHTML = notes.map((n, i) => `<div class="sticky-note note-${noteColor(n)}${i === ev.activeNoteIdx ? ' is-ai-writing-note' : ''}" data-note-card="${i}" style="left:${n.x ?? (72 + (i % 4) * 268)}px;top:${n.y ?? (108 + Math.floor(i / 4) * 224)}px">
-            <div class="sticky-head" data-note-drag="${i}"><span class="sticky-grip"></span><div class="sticky-colors">${NOTE_COLORS.map((col) => `<button type="button" class="note-dot dot-${col}" data-note-color="${i}:${col}" aria-label="${col}"></button>`).join('')}</div>${iconBtn('xmark', 'Delete note', `data-del-note="${i}"`, 'sticky-del', '', 12)}</div>
-            <div class="sticky-body" contenteditable="true" data-note="${i}">${esc(n.text || '')}${i === ev.activeNoteIdx ? '<span class="ai-doc-caret" aria-hidden="true"></span>' : ''}</div>
-          </div>`).join('');
+          board.innerHTML = notes.map((n, i) => {
+            const color = noteColor(n);
+            const text = noteText(n);
+            const x = Number.isFinite(Number(n.x)) ? Number(n.x) : 72 + (i % 4) * 268;
+            const y = Number.isFinite(Number(n.y)) ? Number(n.y) : 108 + Math.floor(i / 4) * 224;
+            return `<div class="board-note-card${i === ev.activeNoteIdx ? ' is-ai-writing-note' : ''}" data-color="${color}" data-note-card="${i}" style="left:${x}px;top:${y}px">
+              <div class="board-note-bar" data-note-drag="${i}" title="Drag note">
+                <div class="note-dots">${BOARD_COLORS.map((col) => `<button type="button" class="note-dot${col === color ? ' is-active' : ''}" data-note-color="${i}:${col}" data-swatch="${col}" aria-label="Set note color ${col}"></button>`).join('')}</div>
+                <button type="button" class="note-del-btn" data-del-note="${i}" aria-label="Delete note">${kitIcon('xmark', 12)}</button>
+              </div>
+              <div contenteditable="plaintext-only" class="board-note" data-note="${i}" data-placeholder="Write a note" aria-label="Note ${i + 1}">${esc(text)}${i === ev.activeNoteIdx ? '<span class="ai-doc-caret" aria-hidden="true"></span>' : ''}</div>
+            </div>`;
+          }).join('');
         }
         const cnt = $('#boardNoteCount', view);
         if (cnt) cnt.textContent = `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}`;
@@ -3350,6 +3359,7 @@
           ${ribbonHtml}
           <div class="editor-body ${bodyClass}">${body}</div>
           ${bottomBarHtml}
+          ${extraOverlay}
         </div>
         <aside class="editor-ai-panel is-docked-rail" id="editorAiPanel"${showAiPanel ? '' : ' hidden'} aria-label="AI Chat">
           <div class="eai-head">
@@ -3382,7 +3392,6 @@
           </div>
         </aside>
       </div>
-      ${extraOverlay}
     </div>`;
   }
 
