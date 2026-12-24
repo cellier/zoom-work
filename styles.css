@@ -10292,3 +10292,296 @@ html[data-color-scheme="light"] .editor-body.is-delined-web .web-code-pane {
     animation: none !important;
   }
 }
+
+
+/* ============================================================================
+   Wave 30 — Collapsed Floating Product Rail, Spatial Relay & 5 Craft Elevations
+   ============================================================================ */
+
+/* B3. Multi-Layered Apple Card Elevation Ramp (Light & Dark) */
+:root {
+  --shadow-card: 0 0.5px 1.5px rgba(15, 23, 42, 0.055), 0 6px 20px -4px rgba(15, 23, 42, 0.055), inset 0 0.5px 0 rgba(255, 255, 255, 0.80);
+  --shadow-card-hover: 0 1px 3px rgba(15, 23, 42, 0.065), 0 14px 34px -6px rgba(15, 23, 42, 0.10), inset 0 0.5px 0 rgba(255, 255, 255, 0.92);
+}
+[data-color-scheme="dark"] {
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.38), 0 8px 24px -4px rgba(0, 0, 0, 0.34), inset 0 0.5px 0 rgba(255, 255, 255, 0.085);
+  --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.48), 0 16px 38px -6px rgba(0, 0, 0, 0.54), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Part A — Two-Phase Non-Fighting Spatial Relay Choreography (.nav <-> #collapsedRail) */
+.nav {
+  transform-origin: left top;
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  transition:
+    transform 340ms cubic-bezier(0.22, 1.06, 0.32, 1) 70ms,
+    opacity 200ms ease 70ms;
+}
+.app.collapsed .nav {
+  transform: translate3d(-24px, 0, 0) scale(0.95);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 260ms cubic-bezier(0.32, 0, 0.2, 1) 0ms,
+    opacity 180ms ease 0ms;
+}
+.nav .brand,
+.nav .nav-scroll,
+.nav .nav-foot {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 220ms ease 140ms, transform 300ms var(--spring-nav) 120ms;
+}
+.app.collapsed .nav .brand,
+.app.collapsed .nav .nav-scroll,
+.app.collapsed .nav .nav-foot {
+  opacity: 0;
+  transform: translate3d(-6px, 0, 0);
+  transition: opacity 120ms ease 0ms, transform 160ms ease 0ms;
+}
+
+/* Collapsed Floating Product Rail (#collapsedRail) */
+.collapsed-rail {
+  position: fixed;
+  top: 66px;
+  left: 16px;
+  width: 68px;
+  z-index: 33;
+  border-radius: 26px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  max-height: calc(100dvh - 82px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  transform-origin: left top;
+  transform: translate3d(0, -10px, 0) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    transform 160ms cubic-bezier(0.4, 0, 0.6, 1) 0ms,
+    opacity 120ms ease 0ms,
+    visibility 0ms linear 130ms;
+}
+.collapsed-rail::-webkit-scrollbar { display: none; }
+.app.collapsed .collapsed-rail {
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1.06, 0.32, 1) 130ms,
+    opacity 220ms ease 130ms,
+    visibility 0ms linear 130ms;
+}
+.rail-group-gap {
+  height: 6px;
+  flex: none;
+}
+.rail-pill-btn {
+  width: 56px;
+  height: 52px;
+  border-radius: 16px;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--ink-secondary);
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+  transition: background 150ms ease, color 150ms ease, transform 160ms var(--spring-snappy);
+}
+.rail-pill-ic {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  transition: transform 180ms var(--spring-snappy);
+}
+.rail-pill-lbl {
+  font-size: 10.5px;
+  line-height: 12px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+.rail-pill-btn:hover {
+  background: var(--hover-row);
+  color: var(--ink-primary);
+}
+.rail-pill-btn:hover .rail-pill-ic {
+  transform: scale(1.06);
+}
+.rail-pill-btn:active {
+  transform: scale(0.95);
+}
+.rail-pill-btn.active {
+  background: rgba(15, 23, 42, 0.078);
+  color: var(--ink-primary) !important;
+}
+.rail-pill-btn.active .rail-pill-lbl {
+  font-weight: 600;
+  color: var(--ink-primary) !important;
+}
+.rail-pill-btn zk-icon,
+.rail-pill-btn:hover zk-icon,
+.rail-pill-btn.active zk-icon {
+  color: var(--ink-primary) !important;
+}
+[data-color-scheme="dark"] .rail-pill-btn.active {
+  background: rgba(255, 255, 255, 0.13);
+  color: #ffffff !important;
+}
+[data-color-scheme="dark"] .rail-pill-btn.active .rail-pill-lbl {
+  color: #ffffff !important;
+}
+
+/* Main Content & Visibility Coordination When Collapsed */
+.app.collapsed .view {
+  padding-inline-start: 92px;
+  transition: padding-inline-start 380ms cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+.app.editor-mode #collapsedRail,
+.app.editor-mode .scroll-canopy {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  .collapsed-rail { display: none !important; }
+  .app.collapsed .view { padding-inline-start: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav,
+  .app.collapsed .nav,
+  .collapsed-rail,
+  .app.collapsed .collapsed-rail,
+  .view,
+  .app.collapsed .view,
+  #expandCluster {
+    transition: none !important;
+  }
+}
+
+/* B1. Explore Featured Creators Scroll-Reactive Edge Fades & Chevrons + Home Recents Room */
+.ex-creators-wrap {
+  position: relative;
+}
+.ex-creators-strip.fade-start {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 36px, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 36px, #000 100%);
+}
+.ex-creators-strip.fade-end {
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 36px), transparent 100%);
+}
+.ex-creators-strip.fade-start.fade-end {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%);
+}
+.ex-shelf-chev {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: none;
+  background: var(--surface-elevated);
+  color: var(--ink-primary);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14), inset 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 160ms ease, transform 160ms ease;
+  z-index: 3;
+}
+.ex-creators-wrap:hover .ex-shelf-chev:not([hidden]) {
+  opacity: 1;
+}
+.ex-shelf-chev.is-prev { left: 4px; }
+.ex-shelf-chev.is-next { right: 4px; }
+.ex-shelf-chev[hidden] { display: none !important; }
+.recent-pill-card {
+  padding: 10px 12px;
+  gap: 10px;
+}
+
+/* B2. Optical Typography & Zero-Widow Balance + Smooth Card Hover Lift */
+.create-title,
+.page-title,
+.watch-title,
+.ex-detail-title,
+.creator-name,
+.auth-title,
+.gate-title,
+.settings-pane-title,
+.plans-title,
+.auth-gate h2,
+.trash-empty h3 {
+  text-wrap: balance;
+}
+.card-desc,
+.ex-detail-sec p,
+.watch-about-card p,
+.creator-bio,
+.auth-sub,
+.gate-sub,
+.sum-takeaway {
+  text-wrap: pretty;
+}
+.card,
+.template-card,
+.rec-card,
+.sum-card {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card:hover,
+.template-card:hover,
+.rec-card:hover,
+.sum-card:hover {
+  transform: translateY(-2px);
+}
+
+/* B4. Liquid-Smooth Theme Crossfade & Crisp Focus-Visible Rings */
+html.theme-transitioning body,
+html.theme-transitioning .card,
+html.theme-transitioning .paper-sheet-page,
+html.theme-transitioning .settings-shell,
+html.theme-transitioning .nav,
+html.theme-transitioning .collapsed-rail {
+  transition: background-color 240ms ease, color 220ms ease, border-color 220ms ease !important;
+}
+.rail-pill-btn:focus-visible,
+.floating-back-pill:focus-visible,
+.ex-add-btn:focus-visible,
+.pub-pill:focus-visible,
+.watch-panel-tab:focus-visible {
+  outline: 2px solid var(--accent-blue, #007aff);
+  outline-offset: 2px;
+}
+
+/* B5. Scroll-Reactive Ambient Top Canopy */
+.scroll-canopy {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  pointer-events: none;
+  z-index: 28;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: linear-gradient(180deg, rgba(245, 247, 251, 0.88) 0%, rgba(245, 247, 251, 0.42) 55%, rgba(245, 247, 251, 0) 100%);
+}
+[data-color-scheme="dark"] .scroll-canopy {
+  background: linear-gradient(180deg, rgba(11, 12, 16, 0.88) 0%, rgba(11, 12, 16, 0.44) 55%, rgba(11, 12, 16, 0) 100%);
+}
+.app.is-scrolled .scroll-canopy {
+  opacity: 1;
+}

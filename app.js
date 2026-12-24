@@ -59,7 +59,20 @@
   function setSignedOut(out, { toastMsg = '' } = {}) {
     signedOut = !!out;
     store.set('authSignedOut', signedOut);
-    applyAuthState();
+    view.addEventListener('scroll', () => {
+    app.classList.toggle('is-scrolled', view.scrollTop > 16);
+  }, { passive: true });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === '\\' || e.code === 'Backslash')) {
+      if (!app.classList.contains('editor-mode') && !dialog.open && !$('#spot')?.open) {
+        e.preventDefault();
+        setNavCollapsed(!app.classList.contains('collapsed'));
+      }
+    }
+  });
+
+  applyAuthState();
     closePopover();
     if (dialog.open) dialog.close();
     if (toastMsg) toast(toastMsg);
@@ -1861,13 +1874,13 @@
         ...list.filter((e) => e.cat === 'images' && !e.bgPartner),
       ].slice(0, 6);
       const insightsSec = insights.length ? `<section class="ex-section"><div class="section-title"><h2 class="section-heading">Insights &amp; Spotlights</h2><button type="button" class="apple-link" data-nav="#/explore?cat=community"><span>See all</span>${kitIcon('chevron.right', 13)}</button></div><div class="ex-insights-grid">${insights.map((it) => exploreCard(it)).join('')}</div></section>` : '';
-      const creatorsSec = EXPLORE_CREATORS.length ? `<section class="ex-section"><div class="section-title"><h2 class="section-heading">Featured Creators</h2>${signedOut ? '' : `<button type="button" class="apple-link" data-nav="#/explore?cat=my-channel"><span>My channel</span>${kitIcon('chevron.right', 13)}</button>`}</div><div class="ex-creators-strip">${EXPLORE_CREATORS.map((cr) => `<button type="button" class="ex-creator-card" data-creator-nav="${esc(creatorSlug(cr.name))}">
+      const creatorsSec = EXPLORE_CREATORS.length ? `<section class="ex-section"><div class="section-title"><h2 class="section-heading">Featured Creators</h2>${signedOut ? '' : `<button type="button" class="apple-link" data-nav="#/explore?cat=my-channel"><span>My channel</span>${kitIcon('chevron.right', 13)}</button>`}</div><div class="ex-creators-wrap" id="exCreatorsWrap"><div class="ex-creators-strip" id="exCreatorsStrip">${EXPLORE_CREATORS.map((cr) => `<button type="button" class="ex-creator-card" data-creator-nav="${esc(creatorSlug(cr.name))}">
         <span class="ex-creator-icon">${cr.type === 'image' ? av(cr.name, 34) : fileIcon(cr.type, 34)}</span>
         <span class="ex-creator-info">
           <span class="ex-creator-name">${esc(cr.name)}${cr.verified ? kitIcon('checkmark.circle.fill', 13, 'tint-canvas') : ''}</span>
           <span class="ex-creator-count">${esc(cr.count)}</span>
         </span>
-      </button>`).join('')}</div></section>` : '';
+      </button>`).join('')}</div>${iconBtn('chevron.left', 'Scroll creators left', 'data-ex-creators-scroll="-1" hidden', 'ex-shelf-chev is-prev', '', 14)}${iconBtn('chevron.right', 'Scroll creators right', 'data-ex-creators-scroll="1" hidden', 'ex-shelf-chev is-next', '', 14)}</div></section>` : '';
       body = sec('community', 'Trending', trending, '#/explore?cat=community')
         + sec('templates', 'Templates', templates, '#/explore?cat=templates')
         + insightsSec
@@ -4427,6 +4440,7 @@
     view.dataset.route = location.hash;
     if (!sameRoute && view.firstElementChild) { view.firstElementChild.classList.add('page-enter'); }
     view.scrollTop = sameRoute ? scroll : 0;
+    app.classList.toggle('is-scrolled', view.scrollTop > 16);
 
     const currentHref = '#/' + parts.join('/');
     const hasActivePin = pinned.some((p) => `#/${p.kind}/${p.id}` === currentHref && Boolean(findPinTarget(p)));
@@ -4442,6 +4456,19 @@
     $('#newWrap').classList.toggle('active', !r);
     if (r) $('#newBtn').removeAttribute('aria-current');
     else $('#newBtn').setAttribute('aria-current', 'page');
+
+    // Sync Collapsed Floating Product Rail active state
+    const railKey = (!r || r === 'home' || r === 'assistant') ? 'home'
+      : ['canvas', 'paper', 'sheets', 'slides'].includes(r) ? r
+      : ['explore', 'watch', 'creator'].includes(r) ? 'explore'
+      : ['files', 'meetings', 'meeting', 'spaces', 'space', 'folders', 'folder', 'storage', 'trash'].includes(r) ? 'files'
+      : null;
+    $$('#collapsedRail [data-rail-route]').forEach((btn) => {
+      const active = btn.dataset.railRoute === railKey;
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
 
     $$('.pin-item').forEach((row) => {
       const current = row.dataset.pinHref === currentHref;
@@ -4791,6 +4818,26 @@
         if (tEl) tEl.textContent = fmtClock(pos);
       });
     });
+
+    const exCrStrip = $('#exCreatorsStrip');
+    const exCrWrap = $('#exCreatorsWrap');
+    if (exCrStrip && exCrWrap) {
+      const prevBtn = $('[data-ex-creators-scroll="-1"]', exCrWrap);
+      const nextBtn = $('[data-ex-creators-scroll="1"]', exCrWrap);
+      const syncCreatorsShelf = () => {
+        const max = Math.max(0, exCrStrip.scrollWidth - exCrStrip.clientWidth);
+        const canPrev = exCrStrip.scrollLeft > 4;
+        const canNext = max > 4 && exCrStrip.scrollLeft < max - 4;
+        exCrStrip.classList.toggle('fade-start', canPrev);
+        exCrStrip.classList.toggle('fade-end', canNext);
+        if (prevBtn) prevBtn.hidden = !canPrev;
+        if (nextBtn) nextBtn.hidden = !canNext;
+      };
+      exCrStrip.addEventListener('scroll', syncCreatorsShelf, { passive: true });
+      prevBtn?.addEventListener('click', () => exCrStrip.scrollBy({ left: -320, behavior: 'smooth' }));
+      nextBtn?.addEventListener('click', () => exCrStrip.scrollBy({ left: 320, behavior: 'smooth' }));
+      requestAnimationFrame(syncCreatorsShelf);
+    }
 
     bindProduct();
 
@@ -5734,8 +5781,19 @@ ${(m.answer || '').slice(0, 600)}`;
     app.classList.toggle('collapsed', collapsed);
     $('#nav').inert = collapsed;
     navResize.inert = collapsed;
+    const railEl = $('#collapsedRail');
+    if (railEl) {
+      railEl.inert = !collapsed;
+      railEl.setAttribute('aria-hidden', String(!collapsed));
+    }
     $('#expandBtn').setAttribute('aria-expanded', String(!collapsed));
-    if (collapsed) refreshGlass(clusterEl);
+    if (collapsed) {
+      refreshGlass(clusterEl);
+      if (railEl) refreshGlass(railEl);
+    }
+    if (notifPanel && notifPanel.classList.contains('open')) {
+      notifPanel.style.left = collapsed ? (window.innerWidth > 760 ? '96px' : '16px') : `${$('#nav').offsetWidth + 22}px`;
+    }
 
     if (!fromRects || fromRects.some((r) => r.width === 0 || r.height === 0)) return;
 
@@ -5847,7 +5905,7 @@ ${(m.answer || '').slice(0, 600)}`;
     navResize.setAttribute('aria-valuemax', String(max));
     navResize.setAttribute('aria-valuenow', String(shown));
     if (notifPanel.classList.contains('open')) {
-      notifPanel.style.left = app.classList.contains('collapsed') ? '16px' : `${shown + 22}px`;
+      notifPanel.style.left = app.classList.contains('collapsed') ? (window.innerWidth > 760 ? '96px' : '16px') : `${shown + 22}px`;
     }
     return shown;
   }
@@ -6021,7 +6079,7 @@ ${(m.answer || '').slice(0, 600)}`;
     const trigger = $('#notifNav');
     trigger.classList.add('active');
     trigger.setAttribute('aria-expanded', 'true');
-    notifPanel.style.left = app.classList.contains('collapsed') ? '16px' : `${$('#nav').offsetWidth + 22}px`;
+    notifPanel.style.left = app.classList.contains('collapsed') ? (window.innerWidth > 760 ? '96px' : '16px') : `${$('#nav').offsetWidth + 22}px`;
     requestAnimationFrame(() => $('#closeNotif', notifPanel)?.focus());
   }
   function closeNotif(restoreFocus = false) {
@@ -6279,8 +6337,14 @@ ${(m.answer || '').slice(0, 600)}`;
   let aiTestState = 'idle'; // 'idle' | 'testing' | 'ok' | 'error'
   let aiKeyVisible = false;
 
-  function applyAppearance() {
+  let themeFadeTimer = 0;
+  function applyAppearance({ smooth = false } = {}) {
     const scheme = profile.appearance === 'system' ? (mediaTheme.matches ? 'dark' : 'light') : profile.appearance;
+    if (smooth && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      document.documentElement.classList.add('theme-transitioning');
+      clearTimeout(themeFadeTimer);
+      themeFadeTimer = setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 280);
+    }
     document.documentElement.dataset.colorScheme = scheme;
     window.LiquidGlass?.setTheme(scheme);
   }
@@ -7840,7 +7904,7 @@ ${(m.answer || '').slice(0, 600)}`;
     } else if (d.setAppearance) {
       profile.appearance = d.setAppearance;
       store.set('profile', profile);
-      applyAppearance();
+      applyAppearance({ smooth: true });
       openSettingsModal(settingsTab);
     } else if (d.toggleKeyVis !== undefined) {
       aiKeyVisible = !aiKeyVisible;
@@ -8531,6 +8595,19 @@ ${(m.answer || '').slice(0, 600)}`;
     });
     requestAnimationFrame(() => { syncDigits(); input.focus(); });
   }
+
+  view.addEventListener('scroll', () => {
+    app.classList.toggle('is-scrolled', view.scrollTop > 16);
+  }, { passive: true });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === '\\' || e.code === 'Backslash')) {
+      if (!app.classList.contains('editor-mode') && !dialog.open && !$('#spot')?.open) {
+        e.preventDefault();
+        setNavCollapsed(!app.classList.contains('collapsed'));
+      }
+    }
+  });
 
   applyAuthState();
   applyAiState();
