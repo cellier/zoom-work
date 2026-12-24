@@ -59,24 +59,16 @@
   function setSignedOut(out, { toastMsg = '' } = {}) {
     signedOut = !!out;
     store.set('authSignedOut', signedOut);
-    view.addEventListener('scroll', () => {
-    app.classList.toggle('is-scrolled', view.scrollTop > 16);
-  }, { passive: true });
-
-  document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === '\\' || e.code === 'Backslash')) {
-      if (!app.classList.contains('editor-mode') && !dialog.open && !$('#spot')?.open) {
-        e.preventDefault();
-        setNavCollapsed(!app.classList.contains('collapsed'));
-      }
-    }
-  });
-
-  applyAuthState();
+    applyAuthState();
     closePopover();
     if (dialog.open) dialog.close();
     if (toastMsg) toast(toastMsg);
-    route();
+    if (signedOut) {
+      if (location.hash !== '#/explore') location.hash = '#/explore';
+      else route();
+    } else {
+      route();
+    }
     refreshGlass($('.topbar-right'));
   }
 
@@ -8616,6 +8608,9 @@ ${(m.answer || '').slice(0, 600)}`;
   Object.keys(navGroups).forEach(renderNavGroup);
   setNavWidth(navWidth);
   updateNotifBadge();
+  if (signedOut && (!location.hash || location.hash === '#' || location.hash === '#/')) {
+    history.replaceState(null, '', '#/explore');
+  }
   route();
   initAccessGate();
 })();
