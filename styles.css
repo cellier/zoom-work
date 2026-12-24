@@ -9471,12 +9471,6 @@ dialog.work-dialog.is-plans-modal {
 #nav .nav-new-caret * {
   color: var(--ink-primary) !important;
 }
-#nav .nav-row:not(.active):not([selected]),
-#nav .nav-row:not(.active):not([selected]) .nav-label,
-#nav .nav-split:not(.active) .nav-label,
-#nav .pin-item:not(.active) .pin-label {
-  color: var(--ink-secondary) !important;
-}
 #nav .nav-row:hover,
 #nav .nav-row:hover *,
 #nav .nav-split:hover,
