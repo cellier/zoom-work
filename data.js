@@ -283,7 +283,7 @@ window.ZW = (() => {
           caption: 'Looking at monthly free-to-paid conversion, Zoom Core converts at 0.3 to 0.4 percent, MyNotes at 0.2, and standalone AIPS at roughly 0.13 percent.' },
         { kind: 'takeaways', chapter: 'Segment Split', eyebrow: 'Online vs. Direct', title: 'Tailoring Motion by Account Segment',
           cards: [
-            { icon: 'sparkles', title: 'Online Single-Seat', desc: 'High self-serve velocity; responds immediately to in-editor AI previews and one-click trials.' },
+            { icon: 'target', title: 'Online Single-Seat', desc: 'High self-serve velocity; responds immediately to in-editor AI previews and one-click trials.' },
             { icon: 'person.3', title: 'Direct Enterprise', desc: 'Requires IT admin approval; focus on team-level value proof and shared Space adoption.' },
             { icon: 'calendar', title: 'Meetings Bridge', desc: 'Auto-generate a Slide deck or Canvas brief after every recurring sync.' },
             { icon: 'chart.bar.xaxis', title: 'North Star Target', desc: 'Lift blended AIPS conversion from 0.13% to 0.24% by end of Q2.' },
@@ -353,7 +353,7 @@ window.ZW = (() => {
           caption: 'Interaction latency dropped from 410 milliseconds in the legacy shell down to 68 milliseconds in the final build.' },
         { kind: 'takeaways', chapter: 'Design Pillars', eyebrow: 'macOS 27 principles', title: 'Four Rules That Guided Every Pixel',
           cards: [
-            { icon: 'sparkles', title: 'Zero Prototype Noise', desc: 'Self-evident spatial hierarchy with zero explanatory filler text.' },
+            { icon: 'checkmark.circle.fill', title: 'Zero Prototype Noise', desc: 'Self-evident spatial hierarchy with zero explanatory filler text.' },
             { icon: 'sidebar.left', title: 'Floating Glass Depth', desc: 'Detached 22px sidebar and unified 2-tier on-canvas headers.' },
             { icon: 'play.fill', title: 'Meetings as Input', desc: 'Every transcript and recording feeds straight into creation.' },
             { icon: 'star.fill', title: 'Unified Starred', desc: 'One persistent Starred collection across templates, videos, and decks.' },
