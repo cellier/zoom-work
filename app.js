@@ -6198,7 +6198,7 @@ ${(m.answer || '').slice(0, 600)}`;
       if (railEl) refreshGlass(railEl);
     }
     if (notifPanel && notifPanel.classList.contains('open')) {
-      notifPanel.style.left = '12px';
+      notifPanel.style.left = '';
     }
 
     if (!fromRects || fromRects.some((r) => r.width === 0 || r.height === 0)) return;
@@ -6311,7 +6311,7 @@ ${(m.answer || '').slice(0, 600)}`;
     navResize.setAttribute('aria-valuemax', String(max));
     navResize.setAttribute('aria-valuenow', String(shown));
     if (notifPanel.classList.contains('open')) {
-      notifPanel.style.left = '12px';
+      notifPanel.style.left = '';
     }
     return shown;
   }
@@ -6486,7 +6486,7 @@ ${(m.answer || '').slice(0, 600)}`;
     const trigger = $('#notifNav');
     trigger.classList.add('active');
     trigger.setAttribute('aria-expanded', 'true');
-    notifPanel.style.left = '12px';
+    notifPanel.style.left = '';
     requestAnimationFrame(() => $('#closeNotif', notifPanel)?.focus());
   }
   function closeNotif(restoreFocus = false) {

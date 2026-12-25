@@ -10726,14 +10726,16 @@ html.theme-transitioning .collapsed-rail {
 }
 .notif-panel {
   top: 12px !important;
-  left: 12px !important;
+  left: calc(var(--nav-width, 240px) + 24px) !important;
   bottom: 12px !important;
   z-index: 48;
 }
-.app.notif-open #expandCluster,
-.app.notif-open #collapsedRail,
-.app.notif-open #nav,
-.app.notif-open #floatingBackBtn {
+.app.collapsed .notif-panel {
+  left: 12px !important;
+}
+.app.notif-open #floatingBackBtn,
+.app.collapsed.notif-open #expandCluster,
+.app.collapsed.notif-open #collapsedRail {
   opacity: 0 !important;
   pointer-events: none !important;
   transition: opacity 160ms ease !important;
