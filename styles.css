@@ -1209,10 +1209,68 @@ zk-icon {
 }
 .model-picker-btn:hover,
 .model-picker-btn[aria-expanded="true"] { background: var(--surface-control); color: var(--ink-primary); }
-.model-menu-item { min-height: 44px; justify-content: space-between; padding: 6px 12px; gap: 16px; min-width: 214px; }
-.model-item-main { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.model-picker-pop {
+  width: 252px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.model-picker-head {
+  padding: 4px 10px 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
+}
+.model-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 46px;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+.model-menu-item.is-selected {
+  background: rgba(15, 23, 42, 0.055);
+}
+[data-color-scheme="dark"] .model-menu-item.is-selected {
+  background: rgba(255, 255, 255, 0.09);
+}
+.model-item-ic {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.045);
+  color: var(--ink-primary);
+}
+[data-color-scheme="dark"] .model-item-ic {
+  background: rgba(255, 255, 255, 0.07);
+}
+.model-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 1px;
+}
 .model-item-name { font-size: 13.5px; font-weight: 500; color: var(--ink-primary); line-height: 17px; }
+.model-menu-item.is-selected .model-item-name { font-weight: 600; }
 .model-item-sub { font-size: 11.5px; color: var(--ink-tertiary); line-height: 14px; }
+.model-item-chk {
+  width: 18px;
+  flex: 0 0 18px;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+}
 
 .composer-send-circle {
   width: 34px;
@@ -11374,15 +11432,6 @@ html[data-ai="off"] .skill-chip {
 
 
 /* UI Discipline: AI brand icons, structured metadata spacing, and clickable rows */
-.model-item-ic {
-  width: 20px;
-  height: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  color: var(--ink-secondary);
-}
 .ai-brand-svg { display: block; flex: none; }
 .meta-pair {
   display: inline-flex;

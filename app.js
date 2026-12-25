@@ -5425,17 +5425,17 @@
     }
     if (d.clearTool !== undefined) { selectedTool = null; activeTemplate = null; syncHomeUI(); $('#promptInput')?.focus(); return; }
     if (d.modelPicker !== undefined) {
-      openPopover(t, [
-        '<span class="menu-label">Model</span>',
-        ...MODEL_OPTIONS.map((opt) => `<button type="button" class="lg-menu-item model-menu-item${opt.id === selectedModel ? ' is-selected' : ''}" data-select-model="${opt.id}">
+      openPopover(t, `<div class="model-picker-pop">
+        <span class="menu-label model-picker-head">Model</span>
+        ${MODEL_OPTIONS.map((opt) => `<button type="button" class="lg-menu-item model-menu-item${opt.id === selectedModel ? ' is-selected' : ''}" data-select-model="${opt.id}">
           <span class="model-item-ic">${aiBrandIcon(opt.icon, 15)}</span>
           <span class="model-item-main">
             <span class="model-item-name">${esc(opt.label)}</span>
             <span class="model-item-sub">${esc(opt.sub)}</span>
           </span>
-          ${opt.id === selectedModel ? kitIcon('checkmark', 14, 'tint-canvas') : ''}
-        </button>`),
-      ].join(''), { align: 'right', offset: 8 });
+          <span class="model-item-chk">${opt.id === selectedModel ? kitIcon('checkmark', 14, 'tint-canvas') : ''}</span>
+        </button>`).join('')}
+      </div>`, { align: 'right', offset: 8 });
       return;
     }
     if (d.selectModel) {
