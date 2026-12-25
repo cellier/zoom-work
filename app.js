@@ -375,6 +375,16 @@
 
   /* ---------------- file creation ---------------- */
   const CREATE_ORDER = ['canvas', 'slides', 'sheets', 'paper', 'webpage', 'table'];
+  const HOME_SHORTCUTS = [
+    { type: 'canvas', label: 'Canvas' },
+    { type: 'slides', label: 'Slides' },
+    { type: 'sheets', label: 'Sheets' },
+    { type: 'paper', label: 'Paper' },
+    { type: 'table', label: 'Data tables' },
+    { type: 'whiteboard', label: 'Whiteboards' },
+    { type: 'video', label: 'Clips' },
+  ];
+  const homeToolLabel = (type) => HOME_SHORTCUTS.find((x) => x.type === type)?.label || TYPES[type]?.label || type;
   function createFile(type, name, options = {}, { open = true } = {}) {
     const label = TYPES[type]?.label || 'File';
     const { parts: [kind, id] } = parseHash();
@@ -742,10 +752,23 @@
   let selectedModel = store.get('selectedModel', 'auto');
   const currentModelObj = () => MODEL_OPTIONS.find((m) => m.id === selectedModel) || MODEL_OPTIONS[0];
 
+  const WHITEBOARD_SUGGESTIONS = [
+    'Product architecture mind-map',
+    'Sprint retrospective board',
+    'Q2 launch brainstorm clusters',
+    'Customer journey flow',
+  ];
+  const CLIPS_SUGGESTIONS = [
+    '90-second product demo clip script',
+    'Weekly team async update clip',
+    'Onboarding walkthrough outline',
+    'Executive launch recap clip',
+  ];
+
   function homeContextChipsHtml() {
     const isAsk = promptMode === 'ask';
     const parts = [];
-    if (!isAsk && selectedTool) parts.push(`<button type="button" class="context-chip" data-clear-tool aria-label="Remove ${TYPES[selectedTool].label}">${fileIcon(selectedTool, 16)}<span>${TYPES[selectedTool].label}</span>${kitIcon('xmark', 12)}</button>`);
+    if (!isAsk && selectedTool) parts.push(`<button type="button" class="context-chip" data-clear-tool aria-label="Remove ${esc(homeToolLabel(selectedTool))}">${fileIcon(selectedTool, 16)}<span>${esc(homeToolLabel(selectedTool))}</span>${kitIcon('xmark', 12)}</button>`);
     if (homeSkillId) {
       const sk = getSkillById(homeSkillId);
       if (sk) parts.push(`<button type="button" class="context-chip skill-chip" data-clear-home-skill aria-label="Remove skill ${esc(sk.shortName)}">${kitIcon('slider.horizontal.3', 13, 'tint-ai')}<span>${esc(sk.shortName)}</span>${kitIcon('xmark', 12)}</button>`);
@@ -763,6 +786,12 @@
     }
     if (!isAsk && selectedTool === 'webpage') {
       return WEBPAGE_SUGGESTIONS.map((label) => `<button type="button" class="suggest-chip is-web-starter" data-suggest="${esc(label)}" data-suggest-direct="1">${kitIcon('globe', 12, 'tint-ai')}<span>${esc(label)}</span></button>`).join('');
+    }
+    if (!isAsk && selectedTool === 'whiteboard') {
+      return WHITEBOARD_SUGGESTIONS.map((label) => `<button type="button" class="suggest-chip is-web-starter" data-suggest="${esc(label)}" data-suggest-direct="1">${kitIcon('scribble.variable', 12, 'tint-ai')}<span>${esc(label)}</span></button>`).join('');
+    }
+    if (!isAsk && selectedTool === 'video') {
+      return CLIPS_SUGGESTIONS.map((label) => `<button type="button" class="suggest-chip is-web-starter" data-suggest="${esc(label)}" data-suggest-direct="1">${kitIcon('video', 12, 'tint-ai')}<span>${esc(label)}</span></button>`).join('');
     }
     const items = isAsk ? ['Find the launch plan', 'Summarize the weekly sync', 'What is in the marketing budget?'] : suggestionSets[suggestIdx];
     return items.map((label) => `<button type="button" class="suggest-chip" data-suggest="${esc(label)}">${esc(label)}</button>`).join('')
@@ -876,8 +905,7 @@
       </div>
 
       <div class="shortcuts" aria-label="Creation tools">
-        ${CREATE_ORDER.map((type) => `<button type="button" class="type-pill creation-type" data-glass="pill" data-glass-interactive aria-pressed="${aiEnabled && selectedTool === type && !isAsk}" data-tool="${type}">${fileIcon(type, 22)}<span>${TYPES[type].label}</span></button>`).join('')}
-        <button type="button" id="moreTypes" class="type-pill" data-glass="pill" data-glass-interactive aria-haspopup="true" aria-expanded="false"><span>More</span>${kitIcon('chevron.down', 13)}</button>
+        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" data-glass="pill" data-glass-interactive aria-pressed="${aiEnabled && selectedTool === type && !isAsk}" data-tool="${type}">${fileIcon(type, 20)}<span>${esc(label)}</span></button>`).join('')}
       </div>
 
       ${aiEnabled ? `<div class="prompt" id="homeComposer" data-glass="composer">
