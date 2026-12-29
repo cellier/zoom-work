@@ -768,7 +768,7 @@
   function homeContextChipsHtml() {
     const isAsk = promptMode === 'ask';
     const parts = [];
-    if (!isAsk && selectedTool) parts.push(`<button type="button" class="context-chip" data-clear-tool aria-label="Remove ${esc(homeToolLabel(selectedTool))}">${fileIcon(selectedTool, 16)}<span>${esc(homeToolLabel(selectedTool))}</span>${kitIcon('xmark', 12)}</button>`);
+    if (!isAsk && selectedTool) parts.push(`<button type="button" class="context-chip product-chip" data-clear-tool aria-label="Remove ${esc(homeToolLabel(selectedTool))}">${fileIcon(selectedTool, 16)}<span>${esc(homeToolLabel(selectedTool))}</span>${kitIcon('xmark', 12)}</button>`);
     if (homeSkillId) {
       const sk = getSkillById(homeSkillId);
       if (sk) parts.push(`<button type="button" class="context-chip skill-chip" data-clear-home-skill aria-label="Remove skill ${esc(sk.shortName)}">${kitIcon('slider.horizontal.3', 13, 'tint-ai')}<span>${esc(sk.shortName)}</span>${kitIcon('xmark', 12)}</button>`);
@@ -2590,7 +2590,11 @@
         ${fileIcon(type, 52, 'prod-icon-3d')}
         <h1 class="create-title prod-headline">${esc(p.headline)}</h1>
         <div class="prompt prod-composer" id="prodComposer" data-glass="composer">
-          ${(st.sources.length || prodSkill) ? `<div class="prompt-context">${prodSkill ? `<button type="button" class="context-chip skill-chip" data-clear-prod-skill aria-label="Remove skill ${esc(prodSkill.shortName)}">${kitIcon('slider.horizontal.3', 13, 'tint-ai')}<span>${esc(prodSkill.shortName)}</span>${kitIcon('xmark', 12)}</button>` : ''}${st.sources.map((x, i) => `<button type="button" class="context-chip" data-remove-source="${i}" aria-label="Remove ${esc(x.title)}">${fileIcon(x.type || 'canvas', 16)}<span>${esc(x.title)}</span>${kitIcon('xmark', 12)}</button>`).join('')}</div>` : ''}
+          <div class="prompt-context">
+            <button type="button" class="context-chip product-chip" data-dismiss-product="${type}" aria-label="Back to Home" title="Back to Home">${fileIcon(type, 16)}<span>${esc(label)}</span>${kitIcon('xmark', 12)}</button>
+            ${prodSkill ? `<button type="button" class="context-chip skill-chip" data-clear-prod-skill aria-label="Remove skill ${esc(prodSkill.shortName)}">${kitIcon('slider.horizontal.3', 13, 'tint-ai')}<span>${esc(prodSkill.shortName)}</span>${kitIcon('xmark', 12)}</button>` : ''}
+            ${st.sources.map((x, i) => `<button type="button" class="context-chip" data-remove-source="${i}" aria-label="Remove ${esc(x.title)}">${fileIcon(x.type || 'canvas', 16)}<span>${esc(x.title)}</span>${kitIcon('xmark', 12)}</button>`).join('')}
+          </div>
           <textarea id="prodPrompt" class="composer-textarea" rows="2" data-type="${type}" aria-label="Describe your ${label}" placeholder="${esc(prodPlaceholder)}">${esc(st.draft)}</textarea>
           <div class="prompt-bar">
             <div class="prompt-left">
@@ -5415,11 +5419,44 @@
     if (d.tool) {
       if (!aiEnabled) { createFile(d.tool); return; }
       closePopover();
+      if (['canvas', 'slides', 'sheets', 'paper'].includes(d.tool)) {
+        const carry = ($('#promptInput')?.value ?? promptDraft) || '';
+        const st = productState(d.tool);
+        if (carry.trim()) st.draft = carry;
+        promptDraft = '';
+        store.set('promptDraft', '');
+        selectedTool = null;
+        activeTemplate = null;
+        location.hash = '#/' + d.tool;
+        setTimeout(() => {
+          const pp = $('#prodPrompt');
+          if (pp) { pp.focus(); pp.setSelectionRange(pp.value.length, pp.value.length); }
+        }, 30);
+        return;
+      }
       if (selectedTool !== d.tool) activeTemplate = null;
       promptMode = 'create';
       selectedTool = selectedTool === d.tool ? null : d.tool;
       syncHomeUI();
       if (!$('#promptInput')?.value) $('#promptInput')?.focus();
+      return;
+    }
+    if (d.dismissProduct) {
+      const pType = d.dismissProduct;
+      const st = productState(pType);
+      const carry = ($('#prodPrompt')?.value ?? st.draft) || '';
+      if (carry.trim()) {
+        promptDraft = carry;
+        store.set('promptDraft', promptDraft);
+      }
+      st.draft = '';
+      selectedTool = null;
+      activeTemplate = null;
+      location.hash = '#/';
+      setTimeout(() => {
+        const pi = $('#promptInput');
+        if (pi) { pi.focus(); pi.setSelectionRange(pi.value.length, pi.value.length); }
+      }, 30);
       return;
     }
     if (d.pickSkill !== undefined) {
