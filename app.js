@@ -586,6 +586,7 @@
   ];
   const templateKey = (template) => homeTemplates.indexOf(template) + 1;
   let homeTab = 'All';
+  let homeRecentFilter = 'files';
   let homeLayout = store.get('homeLayout', 'grid');
   let promptDraft = store.get('promptDraft', '');
   let promptMode = 'create';
@@ -867,6 +868,74 @@
     }
   }
 
+  function homeRecentsMoreHref() {
+    const f = (!aiEnabled && homeRecentFilter === 'summaries') ? 'files' : homeRecentFilter;
+    if (f === 'recordings') return '#/meetings?tab=recordings';
+    if (f === 'summaries') return '#/meetings?tab=summaries';
+    return '#/files?tab=recent';
+  }
+
+  function homeRecentsCardsHtml() {
+    if (!aiEnabled && homeRecentFilter === 'summaries') homeRecentFilter = 'files';
+    if (homeRecentFilter === 'recordings') {
+      const list = meetings.filter((m) => m.assets.some((a) => a[0] === 'video')).slice(0, 4);
+      return list.map((m) => {
+        const recIdx = Math.max(0, m.assets.findIndex((a) => a[0] === 'video'));
+        const dur = m.assets[recIdx]?.[2] ? durationShort(m.assets[recIdx][2]) : '';
+        return `<button type="button" class="recent-pill-card" data-nav="#/meeting/${m.id}/${recIdx}">
+          <span class="recent-pill-ic">${fileIcon('video', 24)}</span>
+          <span class="recent-pill-info">
+            <span class="recent-pill-name">${esc(m.title)}</span>
+            <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span>${dur ? `<span>${esc(dur)}</span>` : ''}</span>
+          </span>
+          <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+        </button>`;
+      }).join('');
+    }
+    if (homeRecentFilter === 'summaries') {
+      const list = meetings.filter((m) => m.assets.some(isSummary)).slice(0, 4);
+      return list.map((m) => {
+        const sumIdx = Math.max(0, m.assets.findIndex(isSummary));
+        const todos = MEETING_ACTION_ITEMS[m.id] || [];
+        const sub = todos.length ? `${todos.length} action items` : m.host;
+        return `<button type="button" class="recent-pill-card" data-nav="#/meeting/${m.id}/${sumIdx}">
+          <span class="recent-pill-ic is-summary">${kitIcon('sparkles', 17, 'tint-ai')}</span>
+          <span class="recent-pill-info">
+            <span class="recent-pill-name">${esc(m.title)}</span>
+            <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span><span>${esc(sub)}</span></span>
+          </span>
+          <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+        </button>`;
+      }).join('');
+    }
+    return files.slice(0, 4).map((f) => `<button type="button" class="recent-pill-card" data-nav="#/file/${f.id}">
+      <span class="recent-pill-ic">${fileIcon(f.type, 24)}</span>
+      <span class="recent-pill-info">
+        <span class="recent-pill-name">${esc(f.name)}</span>
+        <span class="recent-pill-meta meta-pair"><span>${esc(f.location)}</span><span>${esc(f.updated)}</span></span>
+      </span>
+      <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+    </button>`).join('');
+  }
+
+  function syncHomeRecentsUI() {
+    if (!aiEnabled && homeRecentFilter === 'summaries') homeRecentFilter = 'files';
+    const row = $('#homeRecentsRow', view);
+    if (!row) { route(); return; }
+    row.innerHTML = homeRecentsCardsHtml();
+    $$('[data-home-recent]', view).forEach((b) => {
+      const on = b.dataset.homeRecent === homeRecentFilter;
+      b.setAttribute('aria-selected', String(on));
+      b.classList.toggle('is-active', on);
+    });
+    const more = $('#homeRecentsMore', view);
+    if (more) {
+      const href = homeRecentsMoreHref();
+      more.setAttribute('href', href);
+      more.dataset.nav = href;
+    }
+  }
+
   function syncHomeShelfUI() {
     const grid = $('#homeShelfGrid', view);
     if (!grid) { route(); return; }
@@ -932,18 +1001,19 @@
       </div>` : ''}
 
       ${signedOut ? '' : `<section class="home-recents-strip" aria-label="Recents">
-        <div class="section-title">
-          <h2 class="section-heading">Recents</h2>
-          <button type="button" class="apple-link" data-nav="#/files"><span>More</span>${kitIcon('chevron.right', 13)}</button>
+        <div class="section-title home-recents-head">
+          <div class="home-recents-left">
+            <h2 class="section-heading">Recents</h2>
+            <div class="home-recents-tabs" role="tablist" aria-label="Recents filter">
+              ${(aiEnabled ? [['files', 'Files'], ['recordings', 'Recordings'], ['summaries', 'Summaries']] : [['files', 'Files'], ['recordings', 'Recordings']]).map(([key, lbl]) => {
+                const active = ((!aiEnabled && homeRecentFilter === 'summaries') ? 'files' : homeRecentFilter) === key;
+                return `<button type="button" role="tab" class="home-recent-tab${active ? ' is-active' : ''}" data-home-recent="${key}" aria-selected="${active}">${lbl}</button>`;
+              }).join('')}
+            </div>
+          </div>
+          <a id="homeRecentsMore" class="apple-link" href="${homeRecentsMoreHref()}" data-nav="${homeRecentsMoreHref()}"><span>More</span>${kitIcon('chevron.right', 13)}</a>
         </div>
-        <div class="recents-row">${recentStrip.map((f) => `<button type="button" class="recent-pill-card" data-nav="#/file/${f.id}">
-          <span class="recent-pill-ic">${fileIcon(f.type, 24)}</span>
-          <span class="recent-pill-info">
-            <span class="recent-pill-name">${esc(f.name)}</span>
-            <span class="recent-pill-meta meta-pair"><span>${esc(f.location)}</span><span>${esc(f.updated)}</span></span>
-          </span>
-          <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
-        </button>`).join('')}</div>
+        <div class="recents-row" id="homeRecentsRow">${homeRecentsCardsHtml()}</div>
       </section>`}
 
       <section class="home-recent" aria-label="Templates">
@@ -4778,10 +4848,15 @@
         html = pageFiles(); break;
       case 'spaces': html = pageSpaces(); break;
       case 'folders': html = pageFiles('shared-folders'); break;
-      case 'meetings':
-        if (params.has('tab')) meetState.tab = params.get('tab') || 'all';
+      case 'meetings': {
+        if (params.has('tab')) {
+          const reqTab = params.get('tab') || 'all';
+          meetState.tab = ['all', 'recordings', 'summaries'].includes(reqTab) ? reqTab : 'all';
+          if (!aiEnabled && meetState.tab === 'summaries') meetState.tab = 'all';
+        }
         if (params.has('mine')) meetState.mine = params.get('mine') === '1';
         html = pageMeetings(); break;
+      }
       case 'meeting': if (view.dataset.route !== location.hash) transcriptQuery = ''; html = pageMeeting(id, parts[2]); break;
       case 'assistant': if (!aiEnabled) { location.hash = '#/'; return; } html = pageAssistant(id); break;
       case 'trash': html = pageTrash(); break;
@@ -8266,6 +8341,7 @@ ${(m.answer || '').slice(0, 600)}`;
     if (d.closeDialog !== undefined) dialog.close();
     else if (d.exitPresent !== undefined) closePresenter();
     else if (d.dialogNav) { dialog.close(); location.hash = d.dialogNav; }
+    else if (d.homeRecent) { homeRecentFilter = d.homeRecent; syncHomeRecentsUI(); }
     else if (d.homeTab) { homeTab = d.homeTab; syncHashParams({ tab: d.homeTab === 'All' ? null : d.homeTab }); syncHomeShelfUI(); }
     else if (d.homeLayout) { homeLayout = d.homeLayout; store.set('homeLayout', homeLayout); syncHomeShelfUI(); }
     else if (d.mode) {

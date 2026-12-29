@@ -11532,3 +11532,56 @@ html[data-ai="off"] .skill-chip {
 #nav .nav-group-gap {
   margin-top: 14px;
 }
+
+/* Wave 51 — Home Recents Inline Filter Pills (Files | Recordings | Summaries) */
+.home-recents-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.home-recents-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.home-recent-tab {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 150ms ease, color 150ms ease;
+}
+.home-recent-tab:hover {
+  background: rgba(15, 23, 42, 0.048);
+  color: var(--ink-primary);
+}
+.home-recent-tab[aria-selected="true"] {
+  background: rgba(15, 23, 42, 0.078);
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+[data-color-scheme="dark"] .home-recent-tab:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink-primary);
+}
+[data-color-scheme="dark"] .home-recent-tab[aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.125);
+  color: #f5f5f7;
+}
+.recent-pill-ic.is-summary {
+  background: rgba(99, 102, 241, 0.10);
+}
+[data-color-scheme="dark"] .recent-pill-ic.is-summary {
+  background: rgba(129, 140, 248, 0.18);
+}
+.recent-pill-meta {
+  font-variant-numeric: tabular-nums;
+}
