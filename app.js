@@ -135,8 +135,8 @@
       files:    { icon: 'folder', title: 'Drive', sub: 'Sign in to access your files, folders, and recent work across devices.' },
       meetings: { icon: 'video',  title: 'Meetings & Recordings', sub: 'Sign in to view recordings, AI summaries, and action items from your meetings.' },
       meeting:  { icon: 'video',  title: 'Meetings & Recordings', sub: 'Sign in to watch this meeting recording and view its AI summary.' },
-      spaces:   { icon: 'space',  title: 'Wiki', sub: 'Sign in to collaborate with your team in shared Wiki spaces.' },
-      space:    { icon: 'space',  title: 'Wiki', sub: 'Sign in to open this team Wiki and its files.' },
+      spaces:   { icon: 'space',  title: 'Wikis', sub: 'Sign in to collaborate with your team in shared Wikis.' },
+      space:    { icon: 'space',  title: 'Wikis', sub: 'Sign in to open this team Wiki and its files.' },
       folders:  { icon: 'folder', title: 'Shared folders', sub: 'Sign in to browse folders shared with you and your team.' },
       folder:   { icon: 'folder', title: 'Shared folders', sub: 'Sign in to open this shared folder.' },
       trash:    { icon: 'folder', title: 'Trash', sub: 'Sign in to view or restore recently deleted items.' },
@@ -1207,7 +1207,7 @@
   function pageSpaces() {
     return `<div class="page">
       <div class="page-head">
-        <div class="page-title-row"><h1 class="page-title">Wiki</h1></div>
+        <div class="page-title-row"><h1 class="page-title">Wikis</h1></div>
         <button type="button" class="lg-btn lg-btn-primary" data-glass="button" data-glass-interactive data-glass-tint="accent" data-act="new-space">${kitIcon('plus', 16)}<span>New wiki</span></button>
       </div>
       <div class="grid lg">${spaces.map((item) => containerCard('space', item)).join('')}</div>
@@ -4813,7 +4813,7 @@
     } else if (r === 'creator') {
       setFloatingBack('#/explore', 'Explore');
     } else if (r === 'space' && !signedOut) {
-      setFloatingBack('#/spaces', 'Wiki');
+      setFloatingBack('#/spaces', 'Wikis');
     } else if (r === 'folder' && !signedOut) {
       setFloatingBack('#/files?tab=shared-folders', 'Shared folders');
     } else if (r === 'assistant' && id) {
@@ -6616,7 +6616,7 @@ ${(m.answer || '').slice(0, 600)}`;
   function buildIndex() {
     return [
       ...files.map((f) => ({ group: 'Files', kind: 'files', title: f.name, sub: `${TYPES[f.type].label} · ${f.location} · ${f.updated}`, icon: fileIcon(f.type, 26), go: () => (location.hash = '#/file/' + f.id) })),
-      ...spaces.map((s) => ({ group: 'Wiki', kind: 'spaces', title: s.name, sub: `Wiki · ${s.members} members`, icon: fileIcon('space', 26), go: () => (location.hash = '#/space/' + s.id) })),
+      ...spaces.map((s) => ({ group: 'Wikis', kind: 'spaces', title: s.name, sub: `Wiki · ${s.members} members`, icon: fileIcon('space', 26), go: () => (location.hash = '#/space/' + s.id) })),
       ...folders.map((d) => ({ group: 'Shared folders', kind: 'folders', title: d.name, sub: `Folder · ${d.files} files`, icon: fileIcon('folder', 26), go: () => (location.hash = '#/folder/' + d.id) })),
       ...meetings.map((m) => ({ group: 'Meetings', kind: 'meetings', title: m.title, sub: `${m.date} · ${m.time} · ${m.assets.length} assets`, icon: fileIcon('video', 26), go: () => (location.hash = '#/meeting/' + m.id) })),
       ...PEOPLE.filter((p) => !p.me).map((p) => ({ group: 'People', kind: 'people', title: p.name, sub: 'Workspace member', icon: av(p.name, 26), go: () => showDialog(p.name, `<div class="settings-group settings-profile">${av(p.name, 42)}<div><strong>${esc(p.name)}</strong><span class="profile-email">Workspace member</span></div></div>`) })),
@@ -6636,7 +6636,7 @@ ${(m.answer || '').slice(0, 600)}`;
   }
 
   function renderSpot(updateResults = false) {
-    const filters = [['all', 'All'], ['files', 'Files'], ['spaces', 'Wiki'], ['folders', 'Folders'], ['meetings', 'Meetings'], ['people', 'People'], ['templates', 'Templates']];
+    const filters = [['all', 'All'], ['files', 'Files'], ['spaces', 'Wikis'], ['folders', 'Folders'], ['meetings', 'Meetings'], ['people', 'People'], ['templates', 'Templates']];
     if (!updateResults) {
       spot.innerHTML = `<div class="spot-input">
           <label class="spot-query" for="spotQ">${kitIcon('magnifyingglass', 20)}<input id="spotQ" type="search" aria-label="Search Zoom Work" placeholder="Search Zoom Work" autocomplete="off" autofocus /></label>
