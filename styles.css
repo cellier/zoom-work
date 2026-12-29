@@ -12002,17 +12002,27 @@ html[data-ai="off"] .skill-chip {
 .hub-ai-wrap {
   width: 100%;
 }
-.hub-ai-bar {
-  max-width: none !important;
+.hub-ai-bar,
+#homeComposer.hub-ai-bar {
+  max-width: 100% !important;
   width: 100% !important;
-  height: 52px;
+  height: 52px !important;
   min-height: 52px !important;
   border-radius: 20px !important;
   padding: 0 8px 0 16px !important;
+  margin: 0 !important;
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
   gap: 10px !important;
+}
+.home-v-create .recent-pill-card {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.hub-feat-stage .rec-wave {
+  bottom: 54px !important;
+  opacity: 0.24 !important;
 }
 .hub-ai-lead {
   display: grid;
