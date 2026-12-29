@@ -135,8 +135,8 @@
       files:    { icon: 'folder', title: 'All files', sub: 'Sign in to access your files, folders, and recent work across devices.' },
       meetings: { icon: 'video',  title: 'Meeting recordings', sub: 'Sign in to view recordings, AI summaries, and action items from your meetings.' },
       meeting:  { icon: 'video',  title: 'Meeting recordings', sub: 'Sign in to watch this meeting recording and view its AI summary.' },
-      spaces:   { icon: 'space',  title: 'Spaces', sub: 'Sign in to collaborate with your team in shared Spaces.' },
-      space:    { icon: 'space',  title: 'Spaces', sub: 'Sign in to open this team Space and its files.' },
+      spaces:   { icon: 'space',  title: 'Wiki', sub: 'Sign in to collaborate with your team in shared Wiki spaces.' },
+      space:    { icon: 'space',  title: 'Wiki', sub: 'Sign in to open this team Wiki and its files.' },
       folders:  { icon: 'folder', title: 'Shared folders', sub: 'Sign in to browse folders shared with you and your team.' },
       folder:   { icon: 'folder', title: 'Shared folders', sub: 'Sign in to open this shared folder.' },
       trash:    { icon: 'folder', title: 'Trash', sub: 'Sign in to view or restore recently deleted items.' },
@@ -1184,8 +1184,8 @@
   function pageSpaces() {
     return `<div class="page">
       <div class="page-head">
-        <div class="page-title-row"><h1 class="page-title">Spaces</h1></div>
-        <button type="button" class="lg-btn lg-btn-primary" data-glass="button" data-glass-interactive data-glass-tint="accent" data-act="new-space">${kitIcon('plus', 16)}<span>New space</span></button>
+        <div class="page-title-row"><h1 class="page-title">Wiki</h1></div>
+        <button type="button" class="lg-btn lg-btn-primary" data-glass="button" data-glass-interactive data-glass-tint="accent" data-act="new-space">${kitIcon('plus', 16)}<span>New wiki</span></button>
       </div>
       <div class="grid lg">${spaces.map((item) => containerCard('space', item)).join('')}</div>
     </div>`;
@@ -4414,7 +4414,7 @@
             </div>
             <div class="watch-act-group">
               <button type="button" class="watch-pill-btn watch-act-btn" data-watch-remix="${item.id}" title="${aiEnabled ? 'Remix in Slides' : 'Duplicate to Slides'}">${kitIcon(aiEnabled ? 'wand.and.stars' : 'doc.on.doc', 13)}<span>${aiEnabled ? 'Remix' : 'Duplicate'}</span></button>
-              <button type="button" class="watch-pill-btn watch-act-btn" data-watch-space="${item.id}" title="Save to Space" aria-haspopup="true" aria-expanded="false">${kitIcon('folder', 13)}<span>Save</span></button>
+              <button type="button" class="watch-pill-btn watch-act-btn" data-watch-space="${item.id}" title="Save to Wiki" aria-haspopup="true" aria-expanded="false">${kitIcon('folder', 13)}<span>Save</span></button>
               <button type="button" class="watch-pill-btn watch-act-ic" data-watch-download="${item.id}" title="Download" aria-label="Download">${kitIcon('arrow.down.to.line', 14)}</button>
             </div>
           </div>
@@ -4786,7 +4786,7 @@
     } else if (r === 'creator') {
       setFloatingBack('#/explore', 'Explore');
     } else if (r === 'space' && !signedOut) {
-      setFloatingBack('#/spaces', 'Spaces');
+      setFloatingBack('#/spaces', 'Wiki');
     } else if (r === 'folder' && !signedOut) {
       setFloatingBack('#/folders', 'Shared folders');
     } else if (r === 'assistant' && id) {
@@ -5651,7 +5651,7 @@ ${(m.answer || '').slice(0, 600)}`;
       return;
     }
     if (d.watchSpace) {
-      if (!requireAuth('Sign in to save decks to your team Spaces.')) return;
+      if (!requireAuth('Sign in to save decks to your team Wiki.')) return;
       openPopover(t, spaces.map((sp) => menuAction(sp.name, `data-watch-save-space="${sp.id}"`, fileIcon('space', 18))).join(''), { align: 'right' });
       return;
     }
@@ -6541,7 +6541,7 @@ ${(m.answer || '').slice(0, 600)}`;
   function buildIndex() {
     return [
       ...files.map((f) => ({ group: 'Files', kind: 'files', title: f.name, sub: `${TYPES[f.type].label} · ${f.location} · ${f.updated}`, icon: fileIcon(f.type, 26), go: () => (location.hash = '#/file/' + f.id) })),
-      ...spaces.map((s) => ({ group: 'Spaces', kind: 'spaces', title: s.name, sub: `Space · ${s.members} members`, icon: fileIcon('space', 26), go: () => (location.hash = '#/space/' + s.id) })),
+      ...spaces.map((s) => ({ group: 'Wiki', kind: 'spaces', title: s.name, sub: `Wiki · ${s.members} members`, icon: fileIcon('space', 26), go: () => (location.hash = '#/space/' + s.id) })),
       ...folders.map((d) => ({ group: 'Shared folders', kind: 'folders', title: d.name, sub: `Folder · ${d.files} files`, icon: fileIcon('folder', 26), go: () => (location.hash = '#/folder/' + d.id) })),
       ...meetings.map((m) => ({ group: 'Meetings', kind: 'meetings', title: m.title, sub: `${m.date} · ${m.time} · ${m.assets.length} assets`, icon: fileIcon('video', 26), go: () => (location.hash = '#/meeting/' + m.id) })),
       ...PEOPLE.filter((p) => !p.me).map((p) => ({ group: 'People', kind: 'people', title: p.name, sub: 'Workspace member', icon: av(p.name, 26), go: () => showDialog(p.name, `<div class="settings-group settings-profile">${av(p.name, 42)}<div><strong>${esc(p.name)}</strong><span class="profile-email">Workspace member</span></div></div>`) })),
@@ -6561,7 +6561,7 @@ ${(m.answer || '').slice(0, 600)}`;
   }
 
   function renderSpot(updateResults = false) {
-    const filters = [['all', 'All'], ['files', 'Files'], ['spaces', 'Spaces'], ['folders', 'Folders'], ['meetings', 'Meetings'], ['people', 'People'], ['templates', 'Templates']];
+    const filters = [['all', 'All'], ['files', 'Files'], ['spaces', 'Wiki'], ['folders', 'Folders'], ['meetings', 'Meetings'], ['people', 'People'], ['templates', 'Templates']];
     if (!updateResults) {
       spot.innerHTML = `<div class="spot-input">
           <label class="spot-query" for="spotQ">${kitIcon('magnifyingglass', 20)}<input id="spotQ" type="search" aria-label="Search Zoom Work" placeholder="Search Zoom Work" autocomplete="off" autofocus /></label>
@@ -6831,7 +6831,7 @@ ${(m.answer || '').slice(0, 600)}`;
 
   function createContainer(kind) {
     const isSpace = kind === 'space';
-    const label = isSpace ? 'space' : 'shared folder';
+    const label = isSpace ? 'wiki' : 'shared folder';
     showDialog(`New ${label}`, entry('Name', isSpace ? 'Product design' : 'Launch assets'), {
       action: 'Create',
       confirm() {
@@ -6842,7 +6842,7 @@ ${(m.answer || '').slice(0, 600)}`;
           $('#dialogError').textContent = 'This name is already in use.';
           return false;
         }
-        const item = { id: 'local-' + Date.now().toString(36), name, desc: 'Shared team space.', members: 1, files: 0, owner: PEOPLE[0].name, color: '#007aff', cover: 'linear-gradient(120deg,#93c5fd,#c4b5fd)', updated: 'Today' };
+        const item = { id: 'local-' + Date.now().toString(36), name, desc: 'Shared team wiki.', members: 1, files: 0, owner: PEOPLE[0].name, color: '#007aff', cover: 'linear-gradient(120deg,#93c5fd,#c4b5fd)', updated: 'Today' };
         list.push(item);
         store.set(isSpace ? 'newSpaces' : 'newFolders', list.filter((x) => x.id.startsWith('local-')));
         location.hash = '#/' + kind + '/' + item.id;
