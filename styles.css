@@ -11469,3 +11469,42 @@ html[data-ai="off"] .skill-chip {
 .cont-row:hover .file-title-link {
   color: var(--accent-blue);
 }
+
+/* Wave 41 — Sidebar More Products Popover (Whiteboards & Clips) */
+.nav-more-ic {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--ink-primary);
+}
+.more-products-pop {
+  min-width: 196px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.more-product-link {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--ink-primary);
+}
+.more-product-link .more-ext-ic {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  color: var(--ink-tertiary);
+  opacity: 0.72;
+  transition: opacity 140ms ease, transform 160ms ease;
+}
+.more-product-link:hover .more-ext-ic {
+  opacity: 1;
+  transform: translate(1px, -1px);
+}

@@ -5501,6 +5501,22 @@
       if (b) { b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); }
       return;
     }
+    if (d.moreProducts !== undefined) {
+      openPopover(t, `<div class="more-products-pop">
+        <a class="lg-menu-item more-product-link" href="https://whiteboards.zoom.com" target="_blank" rel="noopener noreferrer" data-close-pop>
+          ${fileIcon('whiteboard', 20)}
+          <span class="lg-menu-label">Whiteboards</span>
+          <span class="more-ext-ic">${kitIcon('arrow.up.right', 12)}</span>
+        </a>
+        <a class="lg-menu-item more-product-link" href="https://clips.zoom.com" target="_blank" rel="noopener noreferrer" data-close-pop>
+          ${fileIcon('video', 20)}
+          <span class="lg-menu-label">Clips</span>
+          <span class="more-ext-ic">${kitIcon('arrow.up.right', 12)}</span>
+        </a>
+      </div>`, { align: 'left', offset: 6 });
+      return;
+    }
+    if (d.closePop !== undefined) { closePopover(); return; }
     if (t.id === 'moreTypes') {
       openPopover(t, MORE_TYPES.map((k) => menuAction(TYPES[k].label, `data-tool="${k}"`, fileIcon(k, 20))).join(''));
       return;
