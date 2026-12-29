@@ -132,7 +132,7 @@
 
   function pageAuthGate(routeKey) {
     const meta = {
-      files:    { icon: 'folder', title: 'All files', sub: 'Sign in to access your files, folders, and recent work across devices.' },
+      files:    { icon: 'folder', title: 'Drive', sub: 'Sign in to access your files, folders, and recent work across devices.' },
       meetings: { icon: 'video',  title: 'Meetings & Recordings', sub: 'Sign in to view recordings, AI summaries, and action items from your meetings.' },
       meeting:  { icon: 'video',  title: 'Meetings & Recordings', sub: 'Sign in to watch this meeting recording and view its AI summary.' },
       spaces:   { icon: 'space',  title: 'Wiki', sub: 'Sign in to collaborate with your team in shared Wiki spaces.' },
@@ -878,7 +878,7 @@
     if (more) {
       more.dataset.nav = homeTab === 'Recent' ? '#/files' : '#/explore?cat=templates';
       const span = $('span', more);
-      if (span) span.textContent = homeTab === 'Recent' ? 'All files' : 'Explore';
+      if (span) span.textContent = homeTab === 'Recent' ? 'Drive' : 'Explore';
     }
     window.LiquidGlass?.syncSegmented?.($('.home-shelf-head .apple-seg-tabs', view));
     window.LiquidGlass?.syncSegmented?.($('.shelf-layout', view));
@@ -949,7 +949,7 @@
       <section class="home-recent" aria-label="Templates">
         <div class="section-title">
           <h2 class="section-heading">Templates</h2>
-          <button type="button" class="apple-link shelf-more-link" data-nav="${homeTab === 'Recent' ? '#/files' : '#/explore?cat=templates'}"><span>${homeTab === 'Recent' ? 'All files' : 'Explore'}</span>${kitIcon('chevron.right', 13)}</button>
+          <button type="button" class="apple-link shelf-more-link" data-nav="${homeTab === 'Recent' ? '#/files' : '#/explore?cat=templates'}"><span>${homeTab === 'Recent' ? 'Drive' : 'Explore'}</span>${kitIcon('chevron.right', 13)}</button>
         </div>
         <div class="page-subbar home-shelf-head">
           <div class="page-tabs" role="tablist" aria-label="Template categories">
@@ -1104,7 +1104,7 @@
     const filesSearchOpen = Boolean(filesState.searchOpen || filesState.q);
     return `<div class="page files-page">
       <div class="page-head">
-        <div class="page-title-row"><h1 class="page-title">All files</h1></div>
+        <div class="page-title-row"><h1 class="page-title">Drive</h1></div>
       </div>
       <div class="page-subbar">
         ${viewTabs(tabs, filesState.tab, 'ftab', 'files-tabs')}
@@ -6604,7 +6604,7 @@ ${(m.answer || '').slice(0, 600)}`;
   const ACTIONS = [
     ...CREATE_ORDER.map((k) => ({ group: 'Quick actions', kind: 'actions', title: `New ${TYPES[k].label}`, sub: 'Create', icon: fileIcon(k, 24), go: () => createFile(k) })),
     { group: 'Quick actions', kind: 'actions', title: 'Explore', sub: 'Navigate', icon: kitIcon('safari', 18, 'tint-explore'), go: () => (location.hash = '#/explore') },
-    { group: 'Quick actions', kind: 'actions', title: 'All files', sub: 'Navigate', icon: fileIcon('folder', 24), go: () => (location.hash = '#/files') },
+    { group: 'Quick actions', kind: 'actions', title: 'Drive', sub: 'Navigate', icon: fileIcon('folder', 24), go: () => (location.hash = '#/files') },
   ];
 
   function hl(text, q) {
