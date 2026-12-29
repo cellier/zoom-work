@@ -153,7 +153,7 @@
     </div></div>`;
   }
 
-  const navGroups = { productNav: 'product tabs', libraryNav: 'file categories', pinnedList: 'pinned items' };
+  const navGroups = { productNav: 'product tabs', pinnedList: 'pinned items' };
   const hiddenNavGroups = new Set(store.get('hiddenNavGroups', []));
   let pinned = store.get('pinned', [
     { kind: 'space', id: 's1' }, { kind: 'space', id: 's2' }, { kind: 'folder', id: 'd1' }, { kind: 'folder', id: 'd3' },
@@ -1086,51 +1086,74 @@
             </tr>`).join('')}</tbody></table></div>`;
   }
 
-  function pageFiles() {
-    const tabs = [['recent', 'Recent'], ['mine', 'My files'], ['shared', 'Shared'], ['starred', 'Starred']];
-    filesState.tab = filesTab();
-    let list = files.filter((f) => {
-      const { tab, type, q } = filesState;
-      return inFileTab(f, tab) && (type === 'all' || f.type === type) && (!q || `${f.name} ${f.location} ${f.owner}`.toLowerCase().includes(q.toLowerCase()));
-    });
-    if (filesState.sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
-
-    const body = !list.length
-      ? `<div class="empty"><div class="empty-ic">${fileIcon('folder', 34)}</div><span>No files</span>${filesState.q || filesState.type !== 'all' ? `<button type="button" class="lg-btn lg-btn-glass" data-glass="pill" data-glass-interactive data-file-clear>Clear</button>` : ''}</div>`
-      : filesState.view === 'grid'
-        ? `<div class="grid files-grid">${list.map(fileCard).join('')}</div>`
-        : fileTable(list);
-
+  function pageFiles(forceTab = null) {
+    const tabs = [['recent', 'Recent'], ['mine', 'My files'], ['shared', 'Shared'], ['shared-folders', 'Shared folders'], ['starred', 'Starred']];
+    filesState.tab = forceTab || filesTab();
+    const isFoldersTab = filesState.tab === 'shared-folders';
     const filesSearchOpen = Boolean(filesState.searchOpen || filesState.q);
+    let body = '';
+    let rightControls = '';
+
+    if (isFoldersTab) {
+      const q = (filesState.q || '').trim().toLowerCase();
+      const folderList = q
+        ? folders.filter((item) => `${item.name} ${item.owner || ''}`.toLowerCase().includes(q))
+        : folders;
+      body = folderList.length
+        ? `<div class="grid lg">${folderList.map((item) => containerCard('folder', item)).join('')}</div>`
+        : `<div class="empty"><div class="empty-ic">${fileIcon('folder', 34)}</div><span>No shared folders</span>${filesState.q ? `<button type="button" class="lg-btn lg-btn-glass" data-glass="pill" data-glass-interactive data-file-clear>Clear</button>` : ''}</div>`;
+      rightControls = `
+        <div class="ex-search-wrap${filesSearchOpen ? ' is-expanded' : ''}" id="filesSearchWrap">
+          <button type="button" class="ex-search-trigger" id="filesSearchBtn" aria-label="Search shared folders" aria-expanded="${filesSearchOpen}">${kitIcon('magnifyingglass', 14)}</button>
+          <label class="page-search is-compact ex-search-field">
+            ${kitIcon('magnifyingglass', 14)}
+            <input id="filesQ" type="search" aria-label="Search shared folders" placeholder="Search folders…" value="${esc(filesState.q)}" autocomplete="off" />
+            <button type="button" class="ex-search-clear" id="filesSearchClear" aria-label="Close search">${kitIcon('xmark', 11)}</button>
+          </label>
+        </div>
+        <button type="button" class="ghost-filter-btn ex-add-btn" data-act="new-folder">${kitIcon('plus', 13)}<span>New folder</span></button>`;
+    } else {
+      let list = files.filter((f) => {
+        const { tab, type, q } = filesState;
+        return inFileTab(f, tab) && (type === 'all' || f.type === type) && (!q || `${f.name} ${f.location} ${f.owner}`.toLowerCase().includes(q.toLowerCase()));
+      });
+      if (filesState.sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+      body = !list.length
+        ? `<div class="empty"><div class="empty-ic">${fileIcon('folder', 34)}</div><span>No files</span>${filesState.q || filesState.type !== 'all' ? `<button type="button" class="lg-btn lg-btn-glass" data-glass="pill" data-glass-interactive data-file-clear>Clear</button>` : ''}</div>`
+        : filesState.view === 'grid'
+          ? `<div class="grid files-grid">${list.map(fileCard).join('')}</div>`
+          : fileTable(list);
+      rightControls = `
+        <div class="ex-search-wrap${filesSearchOpen ? ' is-expanded' : ''}" id="filesSearchWrap">
+          <button type="button" class="ex-search-trigger" id="filesSearchBtn" aria-label="Search files" aria-expanded="${filesSearchOpen}">${kitIcon('magnifyingglass', 14)}</button>
+          <label class="page-search is-compact ex-search-field">
+            ${kitIcon('magnifyingglass', 14)}
+            <input id="filesQ" type="search" aria-label="Search files" placeholder="Search files…" value="${esc(filesState.q)}" autocomplete="off" />
+            <button type="button" class="ex-search-clear" id="filesSearchClear" aria-label="Close search">${kitIcon('xmark', 11)}</button>
+          </label>
+        </div>
+        <button type="button" class="ghost-filter-btn${filesState.type !== 'all' ? ' is-active' : ''}" data-file-types aria-haspopup="true" aria-expanded="false">
+          ${filesState.type === 'all' ? '<span>All types</span>' : `${fileIcon(filesState.type, 15)}<span>${TYPES[filesState.type].label}</span>`}
+          ${kitIcon('chevron.down', 12)}
+        </button>
+        <button type="button" class="ghost-filter-btn${filesState.sort !== 'recent' ? ' is-active' : ''}" data-file-sort aria-haspopup="true" aria-expanded="false">
+          <span>${filesState.sort === 'name' ? 'Name' : 'Recent'}</span>
+          ${kitIcon('chevron.down', 12)}
+        </button>
+        <div class="seg file-layout" data-glass="segmented" data-glass-key="files-view" data-lg-key="files-view" role="group" aria-label="File layout">
+          <button type="button" class="seg-icon-btn" data-fview="list" aria-label="List view" aria-pressed="${filesState.view === 'list'}" title="List view">${kitIcon('list.bullet', 16)}</button>
+          <button type="button" class="seg-icon-btn" data-fview="grid" aria-label="Grid view" aria-pressed="${filesState.view === 'grid'}" title="Grid view">${kitIcon('square.grid.2x2', 16)}</button>
+        </div>
+        <button type="button" class="ghost-filter-btn ex-add-btn" data-new-menu aria-haspopup="true" aria-expanded="false">${kitIcon('plus', 13)}<span>New</span></button>`;
+    }
+
     return `<div class="page files-page">
       <div class="page-head">
         <div class="page-title-row"><h1 class="page-title">Drive</h1></div>
       </div>
       <div class="page-subbar">
         ${viewTabs(tabs, filesState.tab, 'ftab', 'files-tabs')}
-        <div class="page-subbar-right">
-          <div class="ex-search-wrap${filesSearchOpen ? ' is-expanded' : ''}" id="filesSearchWrap">
-            <button type="button" class="ex-search-trigger" id="filesSearchBtn" aria-label="Search files" aria-expanded="${filesSearchOpen}">${kitIcon('magnifyingglass', 14)}</button>
-            <label class="page-search is-compact ex-search-field">
-              ${kitIcon('magnifyingglass', 14)}
-              <input id="filesQ" type="search" aria-label="Search files" placeholder="Search files…" value="${esc(filesState.q)}" autocomplete="off" />
-              <button type="button" class="ex-search-clear" id="filesSearchClear" aria-label="Close search">${kitIcon('xmark', 11)}</button>
-            </label>
-          </div>
-          <button type="button" class="ghost-filter-btn${filesState.type !== 'all' ? ' is-active' : ''}" data-file-types aria-haspopup="true" aria-expanded="false">
-            ${filesState.type === 'all' ? '<span>All types</span>' : `${fileIcon(filesState.type, 15)}<span>${TYPES[filesState.type].label}</span>`}
-            ${kitIcon('chevron.down', 12)}
-          </button>
-          <button type="button" class="ghost-filter-btn${filesState.sort !== 'recent' ? ' is-active' : ''}" data-file-sort aria-haspopup="true" aria-expanded="false">
-            <span>${filesState.sort === 'name' ? 'Name' : 'Recent'}</span>
-            ${kitIcon('chevron.down', 12)}
-          </button>
-          <div class="seg file-layout" data-glass="segmented" data-glass-key="files-view" data-lg-key="files-view" role="group" aria-label="File layout">
-            <button type="button" class="seg-icon-btn" data-fview="list" aria-label="List view" aria-pressed="${filesState.view === 'list'}" title="List view">${kitIcon('list.bullet', 16)}</button>
-            <button type="button" class="seg-icon-btn" data-fview="grid" aria-label="Grid view" aria-pressed="${filesState.view === 'grid'}" title="Grid view">${kitIcon('square.grid.2x2', 16)}</button>
-          </div>
-          <button type="button" class="ghost-filter-btn ex-add-btn" data-new-menu aria-haspopup="true" aria-expanded="false">${kitIcon('plus', 13)}<span>New</span></button>
-        </div>
+        <div class="page-subbar-right">${rightControls}</div>
       </div>
       ${body}
     </div>`;
@@ -4754,7 +4777,7 @@
         if (params.has('view')) filesState.view = params.get('view') || 'list';
         html = pageFiles(); break;
       case 'spaces': html = pageSpaces(); break;
-      case 'folders': html = pageFolders(); break;
+      case 'folders': html = pageFiles('shared-folders'); break;
       case 'meetings':
         if (params.has('tab')) meetState.tab = params.get('tab') || 'all';
         if (params.has('mine')) meetState.mine = params.get('mine') === '1';
@@ -4792,7 +4815,7 @@
     } else if (r === 'space' && !signedOut) {
       setFloatingBack('#/spaces', 'Wiki');
     } else if (r === 'folder' && !signedOut) {
-      setFloatingBack('#/folders', 'Shared folders');
+      setFloatingBack('#/files?tab=shared-folders', 'Shared folders');
     } else if (r === 'assistant' && id) {
       const th = aiHistory.find((q) => q.id === id);
       setFloatingBack('#/', th ? (th.title || th.messages[0]?.question || 'AI Companion') : 'Home');
@@ -4810,15 +4833,14 @@
 
     const currentHref = '#/' + parts.join('/');
     const hasActivePin = pinned.some((p) => `#/${p.kind}/${p.id}` === currentHref && Boolean(findPinTarget(p)));
-    const navKey = hasActivePin ? null : (r === 'space' ? 'spaces' : r === 'folder' ? 'folders' : r === 'meeting' ? 'meetings' : (r === 'creator' || r === 'watch') ? 'explore' : r);
+    const navKey = hasActivePin ? null : (r === 'space' ? 'spaces' : (r === 'folder' || r === 'folders') ? 'files' : r === 'meeting' ? 'meetings' : (r === 'creator' || r === 'watch') ? 'explore' : r);
     $$('#nav [data-route]').forEach((item) => {
       const current = item.dataset.route === navKey;
-      item.toggleAttribute('selected', current && navKey !== 'files');
-      item.classList.toggle('active', current && navKey !== 'files');
+      item.toggleAttribute('selected', current);
+      item.classList.toggle('active', current);
       if (current) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     });
-    $('#filesWrap').classList.toggle('active', navKey === 'files');
     $('#newWrap').classList.toggle('active', !r);
     if (r) $('#newBtn').removeAttribute('aria-current');
     else $('#newBtn').setAttribute('aria-current', 'page');

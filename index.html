@@ -133,21 +133,10 @@
             <span class="nav-icon-slot"><zk-icon name="safari" width="18px" height="18px" aria-hidden="true"></zk-icon></span>
             <span class="nav-label">Explore</span>
           </button>
-          <div class="nav-split" id="filesWrap">
-            <button type="button" class="nav-disclosure" aria-label="Collapse file categories" aria-expanded="true" aria-controls="libraryNav" data-disclosure="libraryNav" title="Collapse file categories">
-              <zk-icon class="nav-glyph" name="folder" width="18px" height="18px" aria-hidden="true"></zk-icon>
-              <zk-icon class="nav-arrow" name="chevron.down" width="12px" height="12px" aria-hidden="true"></zk-icon>
-            </button>
-            <button type="button" class="nav-row nav-split-label" data-nav="#/files" data-route="files" value="files">
-              <span class="nav-label">Drive</span>
-            </button>
-          </div>
-          <div class="nav-children" id="libraryNav">
-            <button type="button" class="nav-row nav-item" data-route="folders" data-nav="#/folders" value="folders">
-              <img class="file-icon-3d" src="assets/icons/file-folder.png" width="20" height="20" alt="" draggable="false" />
-              <span class="nav-label">Shared folders</span>
-            </button>
-          </div>
+          <button type="button" class="nav-row nav-item" data-route="files" data-nav="#/files" value="files">
+            <span class="nav-icon-slot"><zk-icon name="folder" width="18px" height="18px" aria-hidden="true"></zk-icon></span>
+            <span class="nav-label">Drive</span>
+          </button>
           <button type="button" class="nav-row nav-item" data-route="meetings" data-nav="#/meetings" aria-label="Meetings &amp; Recordings" value="meetings">
             <span class="nav-icon-slot"><zk-icon name="video" width="18px" height="18px" aria-hidden="true"></zk-icon></span>
             <span class="nav-label">Meetings &amp; Recordings</span>
