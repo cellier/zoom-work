@@ -133,8 +133,8 @@
   function pageAuthGate(routeKey) {
     const meta = {
       files:    { icon: 'folder', title: 'All files', sub: 'Sign in to access your files, folders, and recent work across devices.' },
-      meetings: { icon: 'video',  title: 'Meeting recordings', sub: 'Sign in to view recordings, AI summaries, and action items from your meetings.' },
-      meeting:  { icon: 'video',  title: 'Meeting recordings', sub: 'Sign in to watch this meeting recording and view its AI summary.' },
+      meetings: { icon: 'video',  title: 'All meeting assets', sub: 'Sign in to view recordings, AI summaries, and action items from your meetings.' },
+      meeting:  { icon: 'video',  title: 'All meeting assets', sub: 'Sign in to watch this meeting recording and view its AI summary.' },
       spaces:   { icon: 'space',  title: 'Wiki', sub: 'Sign in to collaborate with your team in shared Wiki spaces.' },
       space:    { icon: 'space',  title: 'Wiki', sub: 'Sign in to open this team Wiki and its files.' },
       folders:  { icon: 'folder', title: 'Shared folders', sub: 'Sign in to browse folders shared with you and your team.' },
@@ -1448,7 +1448,7 @@
     const meetSearchOpen = Boolean(meetState.searchOpen || meetState.q);
     return `<div class="page meetings-page">
       <div class="page-head">
-        <div class="page-title-row"><h1 class="page-title">Meeting recordings</h1></div>
+        <div class="page-title-row"><h1 class="page-title">All meeting assets</h1></div>
       </div>
       <div class="page-subbar">
         ${viewTabs(visMeetTabs, meetState.tab, 'meet-tab', 'meet-tabs')}
@@ -4797,7 +4797,7 @@
       const th = aiHistory.find((q) => q.id === id);
       setFloatingBack('#/', th ? (th.title || th.messages[0]?.question || 'AI Companion') : 'Home');
     } else if (r === 'meeting' && !signedOut) {
-      setFloatingBack('#/meetings', 'Meetings');
+      setFloatingBack('#/meetings', 'All meeting assets');
     } else {
       setFloatingBack(null);
     }
@@ -8118,7 +8118,7 @@ ${(m.answer || '').slice(0, 600)}`;
       { title: 'Canvas & Paper', icon: 'canvas', count: files.filter((f) => ['canvas', 'paper'].includes(f.type)).length, size: '5.4 GB', nav: '#/files' },
       { title: 'Slides', icon: 'slides', count: files.filter((f) => f.type === 'slides').length, size: '3.6 GB', nav: '#/slides' },
       { title: 'Sheets & Tables', icon: 'sheets', count: files.filter((f) => ['sheets', 'table'].includes(f.type)).length, size: '1.5 GB', nav: '#/sheets' },
-      { title: 'Meeting recordings', icon: 'video', count: meetings.length, size: '3.7 GB', nav: '#/meetings' },
+      { title: 'All meeting assets', icon: 'video', count: meetings.length, size: '3.7 GB', nav: '#/meetings' },
     ];
     const sizes = ['42.8 MB', '28.4 MB', '19.6 MB', '14.2 MB', '9.8 MB'];
     const largest = files.slice(0, 5);
