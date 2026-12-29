@@ -585,6 +585,24 @@
     ['Circle.Circle brand intro', 'slides', 'Product', 'Introduce the home furnishing platform, audience and brand direction.', 'assets/template-28615.png'],
   ];
   const templateKey = (template) => homeTemplates.indexOf(template) + 1;
+  const HOME_VARIANTS = [
+    ['default', 'Default', 'Balanced overview'],
+    ['create', 'Create first', 'AI creation & templates'],
+    ['hub', 'Files & meetings', 'Find files & meetings'],
+  ];
+  let homeVariant = ['default', 'create', 'hub'].includes(store.get('homeVariant', 'default')) ? store.get('homeVariant', 'default') : 'default';
+  let createJumpFilter = 'all';
+  let hubMeetingTab = 'all';
+  let hubFileTab = 'all';
+  let hubFileView = store.get('hubFileView', 'list');
+  let hubFileQ = '';
+  const CREATE_SKILL_LAUNCH = [
+    { id: 'threejs-cinema', label: '3D Three.js Cinema', icon: 'globe' },
+    { id: 'apple-launch-film', label: 'Apple Launch Film', icon: 'video' },
+    { id: 'keynote-storyteller', label: 'Keynote Storyteller', icon: 'rectangle.split.2x1' },
+    { id: 'staff-prd-architect', label: 'Staff PRD', icon: 'doc.richtext' },
+    { id: 'cfo-financial-model', label: 'CFO Model', icon: 'chart.bar.xaxis' },
+  ];
   let homeTab = 'All';
   let homeRecentFilter = 'files';
   let homeLayout = store.get('homeLayout', 'grid');
@@ -843,11 +861,18 @@
         ? skillPlaceholder(sk)
         : (selectedTool === 'webpage'
           ? 'Describe the 3D scene, product, or interactive page to build…'
-          : (isAsk ? 'Ask your workspace…' : 'Ask anything, describe what to create, or type / for skills…'));
+          : (homeVariant === 'hub'
+            ? 'Ask AI to find a file, recap a meeting, or create…'
+            : (isAsk ? 'Ask your workspace…' : 'Ask anything, describe what to create, or type / for skills…')));
       pi.setAttribute('aria-label', isAsk ? 'Ask your workspace' : 'Create');
     }
     const skBtn = $('#homeSkillsBtn', view);
     if (skBtn) skBtn.classList.toggle('is-active', Boolean(homeSkillId));
+    $$('[data-launch-skill]', view).forEach((b) => {
+      const on = b.dataset.launchSkill === homeSkillId;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
     const modeSeg = $('.mode-seg', view);
     if (modeSeg) {
       $$('[data-mode]', modeSeg).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === promptMode)));
@@ -954,7 +979,508 @@
     refreshGlass(grid);
   }
 
+  function createJumpMoreHref() {
+    const f = (!aiEnabled && createJumpFilter === 'summaries') ? 'all' : createJumpFilter;
+    if (f === 'recordings') return '#/meetings?tab=recordings';
+    if (f === 'summaries') return '#/meetings?tab=summaries';
+    return '#/files?tab=recent';
+  }
+
+  function createJumpCardsHtml() {
+    if (!aiEnabled && createJumpFilter === 'summaries') createJumpFilter = 'all';
+    if (createJumpFilter === 'recordings') {
+      return meetings.filter((m) => m.assets.some((a) => a[0] === 'video')).slice(0, 4).map((m) => {
+        const recIdx = Math.max(0, m.assets.findIndex((a) => a[0] === 'video'));
+        const dur = m.assets[recIdx]?.[2] ? durationShort(m.assets[recIdx][2]) : '';
+        return `<button type="button" class="recent-pill-card" data-nav="#/meeting/${m.id}/${recIdx}">
+          <span class="recent-pill-ic">${fileIcon('video', 24)}</span>
+          <span class="recent-pill-info">
+            <span class="recent-pill-name">${esc(m.title)}</span>
+            <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span>${dur ? `<span>${esc(dur)}</span>` : ''}</span>
+          </span>
+          <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+        </button>`;
+      }).join('');
+    }
+    if (createJumpFilter === 'summaries') {
+      return meetings.filter((m) => m.assets.some(isSummary)).slice(0, 4).map((m) => {
+        const sumIdx = Math.max(0, m.assets.findIndex(isSummary));
+        const todos = MEETING_ACTION_ITEMS[m.id] || [];
+        return `<button type="button" class="recent-pill-card" data-nav="#/meeting/${m.id}/${sumIdx}">
+          <span class="recent-pill-ic is-summary">${kitIcon('sparkles', 17, 'tint-ai')}</span>
+          <span class="recent-pill-info">
+            <span class="recent-pill-name">${esc(m.title)}</span>
+            <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span><span>${todos.length ? `${todos.length} action items` : esc(m.host)}</span></span>
+          </span>
+          <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+        </button>`;
+      }).join('');
+    }
+    if (createJumpFilter === 'files') {
+      return files.slice(0, 4).map((f) => `<button type="button" class="recent-pill-card" data-nav="#/file/${f.id}">
+        <span class="recent-pill-ic">${fileIcon(f.type, 24)}</span>
+        <span class="recent-pill-info">
+          <span class="recent-pill-name">${esc(f.name)}</span>
+          <span class="recent-pill-meta meta-pair"><span>${esc(f.location)}</span><span>${esc(f.updated)}</span></span>
+        </span>
+        <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+      </button>`).join('');
+    }
+    // 'all': 2 highlighted recent Meetings with quick actions + 2 recent Files
+    const meetCards = meetings.slice(0, 2).map((m) => {
+      const recIdx = Math.max(0, m.assets.findIndex((a) => a[0] === 'video'));
+      const sumIdx = m.assets.findIndex(isSummary);
+      const dur = m.assets[recIdx]?.[2] ? durationShort(m.assets[recIdx][2]) : '';
+      return `<article class="create-jump-meet">
+        <div class="create-jump-top">
+          <span class="recent-pill-ic">${fileIcon('video', 22)}</span>
+          <div class="recent-pill-info">
+            <button type="button" class="file-title-link recent-pill-name" data-nav="#/meeting/${m.id}/${recIdx}">${esc(m.title)}</button>
+            <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span>${dur ? `<span>${esc(dur)}</span>` : ''}</span>
+          </div>
+        </div>
+        <div class="create-jump-acts">
+          <button type="button" class="cjump-pill" data-nav="#/meeting/${m.id}/${recIdx}">${kitIcon('play.fill', 10)}<span>Recording</span></button>
+          ${aiEnabled && sumIdx >= 0 ? `<button type="button" class="cjump-pill is-ai" data-nav="#/meeting/${m.id}/${sumIdx}">${kitIcon('sparkles', 11, 'tint-ai')}<span>Summary</span></button>` : ''}
+          <button type="button" class="cjump-icon-btn" data-meeting-draft="${m.id}" data-meeting-part="${sumIdx >= 0 ? sumIdx : recIdx}" aria-label="Turn into doc" title="Turn into doc">${kitIcon('doc.richtext', 12)}</button>
+        </div>
+      </article>`;
+    }).join('');
+    const fileCards = files.slice(0, 2).map((f) => `<button type="button" class="recent-pill-card is-tall" data-nav="#/file/${f.id}">
+      <span class="recent-pill-ic">${fileIcon(f.type, 24)}</span>
+      <span class="recent-pill-info">
+        <span class="recent-pill-name">${esc(f.name)}</span>
+        <span class="recent-pill-meta meta-pair"><span>${esc(f.location)}</span><span>${esc(f.updated)}</span></span>
+      </span>
+      <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+    </button>`).join('');
+    return meetCards + fileCards;
+  }
+
+  function syncCreateJumpUI() {
+    if (!aiEnabled && createJumpFilter === 'summaries') createJumpFilter = 'all';
+    const row = $('#createJumpRow', view);
+    if (!row) { route(); return; }
+    row.innerHTML = createJumpCardsHtml();
+    $$('[data-create-jump]', view).forEach((b) => {
+      const on = b.dataset.createJump === createJumpFilter;
+      b.setAttribute('aria-selected', String(on));
+      b.classList.toggle('is-active', on);
+    });
+    const more = $('#createJumpMore', view);
+    if (more) {
+      const href = createJumpMoreHref();
+      more.setAttribute('href', href);
+      more.dataset.nav = href;
+    }
+  }
+
+  function pageHomeCreateFirst() {
+    const activeSkill = homeSkillId ? getSkillById(homeSkillId) : null;
+    const placeholder = activeSkill
+      ? skillPlaceholder(activeSkill)
+      : (selectedTool === 'webpage'
+        ? 'Describe the 3D scene, product, or interactive page to build…'
+        : 'Ask anything, describe what to create, or type / for skills…');
+    const shelfTabs = ['All', 'Marketing', 'Sales', 'Design', 'Product', 'Branding', 'Research'];
+    if (homeTab === 'Recent') homeTab = 'All';
+    const chipsHtml = homeContextChipsHtml();
+    const m = currentModelObj();
+    const heroTpl = homeTemplates[0];
+    const compTpls = [homeTemplates[1], homeTemplates[3]];
+    const jumpTabs = aiEnabled
+      ? [['all', 'All'], ['recordings', 'Recordings'], ['summaries', 'Summaries'], ['files', 'Files']]
+      : [['all', 'All'], ['recordings', 'Recordings'], ['files', 'Files']];
+    const activeJump = (!aiEnabled && createJumpFilter === 'summaries') ? 'all' : createJumpFilter;
+
+    return `<div class="home home-v-create${aiEnabled ? '' : ' is-ai-off'}">
+      <div class="create-hero">
+        <h1 class="create-title create-v-title">${aiEnabled ? 'Turn ideas into finished work' : 'What will you create today?'}</h1>
+      </div>
+
+      <div class="shortcuts" aria-label="Creation tools">
+        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" data-glass="pill" data-glass-interactive aria-pressed="${aiEnabled && selectedTool === type}" data-tool="${type}">${fileIcon(type, 20)}<span>${esc(label)}</span></button>`).join('')}
+      </div>
+
+      ${aiEnabled ? `<div class="prompt create-v-composer" id="homeComposer" data-glass="composer">
+        <div class="prompt-context" id="homeContextChips"${chipsHtml ? '' : ' hidden'}>${chipsHtml}</div>
+        <textarea id="promptInput" class="composer-textarea" rows="3" aria-label="Create" placeholder="${esc(placeholder)}">${esc(promptDraft)}</textarea>
+        <div class="prompt-bar">
+          <div class="prompt-left">
+            <button type="button" class="composer-icon-btn" id="attachBtn" data-glass="pill" data-glass-interactive aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add context">${kitIcon('paperclip', 18)}</button>
+            <button type="button" class="composer-icon-btn" data-template-picker data-glass="pill" data-glass-interactive aria-label="Templates" title="Templates">${kitIcon('uiwindow.split.2x1', 18)}</button>
+            <button type="button" class="composer-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills data-glass="pill" data-glass-interactive aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 14, 'tint-ai')}<span>Skills</span></button>
+          </div>
+          <div class="prompt-right">
+            <button type="button" class="model-picker-btn" id="modelPickerBtn" data-model-picker aria-haspopup="true" aria-expanded="false" title="Select AI model">
+              <span class="model-picker-label">${esc(m.label)}</span>
+              ${kitIcon('chevron.down', 12)}
+            </button>
+            <button type="button" id="sendBtn" class="composer-send-circle" aria-label="Create" title="Create"${promptDraft.trim() ? '' : ' disabled'}>${kitIcon('arrow.up', 17)}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="create-skill-dock" aria-label="Featured skills">
+        ${CREATE_SKILL_LAUNCH.map((sk) => `<button type="button" class="create-skill-pill${homeSkillId === sk.id ? ' is-active' : ''}" data-launch-skill="${sk.id}" aria-pressed="${homeSkillId === sk.id}">${kitIcon(sk.icon, 13, 'tint-ai')}<span>${esc(sk.label)}</span></button>`).join('')}
+      </div>` : ''}
+
+      <section class="create-templates-sec" aria-label="Start from a template">
+        <div class="section-title">
+          <h2 class="section-heading">Start from a template</h2>
+          <button type="button" class="apple-link" data-nav="#/explore?cat=templates"><span>Explore all</span>${kitIcon('chevron.right', 13)}</button>
+        </div>
+
+        <div class="create-bento">
+          <article class="create-bento-hero" data-template="${templateKey(heroTpl)}">
+            <div class="create-bento-art">
+              <img src="${heroTpl[4]}" alt="" draggable="false" />
+              <span class="create-bento-badge">${fileIcon(heroTpl[1], 20)}</span>
+            </div>
+            <div class="create-bento-foot">
+              <div class="create-bento-copy">
+                <span class="create-bento-kicker">${esc(heroTpl[2])} · ${esc(TYPES[heroTpl[1]].label)}</span>
+                <h3 class="create-bento-title">${esc(heroTpl[0])}</h3>
+                <p class="create-bento-desc">${esc(heroTpl[3])}</p>
+              </div>
+              <button type="button" class="lg-btn lg-btn-primary create-bento-cta" data-template="${templateKey(heroTpl)}">Use template</button>
+            </div>
+          </article>
+          <div class="create-bento-stack">
+            ${compTpls.map((tpl) => `<button type="button" class="create-bento-comp" data-template="${templateKey(tpl)}">
+              <span class="create-comp-thumb">
+                <img src="${tpl[4]}" alt="" draggable="false" />
+                <span class="create-comp-badge">${fileIcon(tpl[1], 16)}</span>
+              </span>
+              <span class="create-comp-copy">
+                <span class="create-bento-kicker">${esc(tpl[2])} · ${esc(TYPES[tpl[1]].label)}</span>
+                <span class="create-comp-title">${esc(tpl[0])}</span>
+                <span class="create-comp-desc">${esc(tpl[3])}</span>
+              </span>
+            </button>`).join('')}
+          </div>
+        </div>
+
+        <div class="page-subbar home-shelf-head">
+          <div class="page-tabs" role="tablist" aria-label="Template categories">
+            ${shelfTabs.map((tab) => `<button type="button" role="tab" class="page-tab" aria-selected="${homeTab === tab}" data-home-tab="${tab}">${tab}</button>`).join('')}
+          </div>
+          <div class="page-subbar-right shelf-head-right">
+            <div class="seg shelf-layout" data-glass="segmented" data-glass-key="home-layout" data-lg-key="home-layout" role="group" aria-label="Layout">
+              <button type="button" class="seg-icon-btn" data-home-layout="grid" aria-label="Grid view" aria-pressed="${homeLayout === 'grid'}" title="Grid view">${kitIcon('square.grid.2x2', 16)}</button>
+              <button type="button" class="seg-icon-btn" data-home-layout="list" aria-label="List view" aria-pressed="${homeLayout === 'list'}" title="List view">${kitIcon('list.bullet', 16)}</button>
+            </div>
+          </div>
+        </div>
+        <div class="shelf-grid ${homeLayout}" id="homeShelfGrid">${homeShelfGridHtml()}</div>
+      </section>
+
+      ${signedOut ? '' : `<section class="create-jump-sec" aria-label="Jump back in">
+        <div class="section-title home-recents-head">
+          <div class="home-recents-left">
+            <h2 class="section-heading">Jump back in</h2>
+            <div class="home-recents-tabs" role="tablist" aria-label="Recent items filter">
+              ${jumpTabs.map(([key, lbl]) => `<button type="button" role="tab" class="home-recent-tab${activeJump === key ? ' is-active' : ''}" data-create-jump="${key}" aria-selected="${activeJump === key}">${lbl}</button>`).join('')}
+            </div>
+          </div>
+          <a id="createJumpMore" class="apple-link" href="${createJumpMoreHref()}" data-nav="${createJumpMoreHref()}"><span>More</span>${kitIcon('chevron.right', 13)}</a>
+        </div>
+        <div class="recents-row" id="createJumpRow">${createJumpCardsHtml()}</div>
+      </section>`}
+    </div>`;
+  }
+
+  function hubGreeting() {
+    if (signedOut) return 'Home';
+    const h = new Date().getHours();
+    const part = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    return `${part}, S. Bixing`;
+  }
+
+  function hubMeetingsContentHtml() {
+    if (!aiEnabled && hubMeetingTab === 'summaries') hubMeetingTab = 'all';
+    if (hubMeetingTab === 'recordings') {
+      return `<div class="hub-rec-grid">${meetings.slice(0, 4).map((m) => {
+        const recIdx = Math.max(0, m.assets.findIndex((a) => a[0] === 'video'));
+        const dur = m.assets[recIdx]?.[2] || '32:10';
+        const cover = MEETING_COVERS[m.id] || 'assets/covers/cover-midnight.jpg';
+        return `<article class="rec-card hub-rec-card" data-nav="#/meeting/${m.id}/${recIdx}">
+          <div class="rec-stage">
+            <img class="rec-cover" src="${esc(cover)}" alt="" draggable="false" />
+            <span class="rec-scrim"></span>
+            <span class="rec-play-btn">${kitIcon('play.fill', 15)}</span>
+            <span class="rec-dur-pill">${esc(dur)}</span>
+          </div>
+          <div class="rec-foot">
+            <button type="button" class="rec-title" data-nav="#/meeting/${m.id}/${recIdx}">${esc(m.title)}</button>
+            <div class="rec-meta"><span>${esc(m.date)}</span><span>·</span><span>${esc(m.host)}</span></div>
+          </div>
+        </article>`;
+      }).join('')}</div>`;
+    }
+    if (hubMeetingTab === 'summaries') {
+      const list = meetings.filter((m) => m.assets.some(isSummary)).slice(0, 4);
+      return `<div class="hub-sum-grid">${list.map((m) => {
+        const sumIdx = Math.max(0, m.assets.findIndex(isSummary));
+        const takeaway = (meetingNotes[m.id] && meetingNotes[m.id][0]) || 'Key decisions and next steps captured.';
+        const todos = (MEETING_ACTION_ITEMS[m.id] || []).slice(0, 2);
+        return `<article class="card hub-sum-card">
+          <div class="hub-sum-top">
+            <button type="button" class="file-title-link hub-sum-title" data-nav="#/meeting/${m.id}/${sumIdx}">${esc(m.title)}</button>
+            <span class="card-meta">${esc(m.date)}</span>
+          </div>
+          <p class="hub-sum-takeaway">${kitIcon('sparkles', 12, 'tint-ai')}<span>${esc(takeaway)}</span></p>
+          <div class="hub-todo-list">${todos.map((td) => {
+            const done = !!meetingTodosState[td.id];
+            return `<button type="button" class="sum-todo${done ? ' is-done' : ''}" data-meet-todo="${td.id}" aria-pressed="${done}">
+              <span class="sum-todo-box">${done ? kitIcon('checkmark', 11) : ''}</span>
+              <span class="sum-todo-text"><strong>${esc(td.owner)}</strong> — ${esc(td.text)}</span>
+            </button>`;
+          }).join('')}</div>
+        </article>`;
+      }).join('')}</div>`;
+    }
+    // Default 'all': Asymmetric 2-col Meeting Spotlight
+    const feat = meetings[0];
+    const featRecIdx = Math.max(0, feat.assets.findIndex((a) => a[0] === 'video'));
+    const featSumIdx = Math.max(0, feat.assets.findIndex(isSummary));
+    const featDur = feat.assets[featRecIdx]?.[2] || '42:18';
+    const featTakeaway = (meetingNotes[feat.id] && meetingNotes[feat.id][0]) || 'Key decisions and follow-ups ready.';
+    const featTodos = (MEETING_ACTION_ITEMS[feat.id] || []).slice(0, 2);
+    const stack = meetings.slice(1, 4);
+
+    return `<div class="hub-meet-bento">
+      <article class="hub-meet-featured">
+        <div class="hub-feat-stage" data-nav="#/meeting/${feat.id}/${featRecIdx}">
+          <img class="rec-cover" src="${esc(MEETING_COVERS[feat.id] || 'assets/covers/cover-midnight.jpg')}" alt="" draggable="false" />
+          <span class="rec-scrim"></span>
+          <div class="rec-wave" aria-hidden="true">${WAVE_BARS.slice(0, 24).map((h) => `<span style="height:${Math.max(18, Math.round(h * 0.5))}%"></span>`).join('')}</div>
+          <span class="hub-play-disc">${kitIcon('play.fill', 15)}</span>
+          <div class="hub-stage-foot">
+            <div class="hub-stage-copy">
+              <strong class="hub-stage-title">${esc(feat.title)}</strong>
+              <span class="hub-stage-meta">${esc(feat.date)} · ${esc(feat.host)}</span>
+            </div>
+            <span class="hub-dur-badge">${esc(featDur)}</span>
+          </div>
+        </div>
+        <div class="hub-feat-body">
+          ${aiEnabled ? `<p class="hub-takeaway">${kitIcon('sparkles', 13, 'tint-ai')}<span>${esc(featTakeaway)}</span></p>
+            <div class="hub-todo-list">${featTodos.map((td) => {
+              const done = !!meetingTodosState[td.id];
+              return `<button type="button" class="sum-todo${done ? ' is-done' : ''}" data-meet-todo="${td.id}" aria-pressed="${done}">
+                <span class="sum-todo-box">${done ? kitIcon('checkmark', 11) : ''}</span>
+                <span class="sum-todo-text"><strong>${esc(td.owner)}</strong> — ${esc(td.text)}</span>
+              </button>`;
+            }).join('')}</div>
+            <div class="hub-feat-foot">
+              ${avatarStack(feat.people, 22)}
+              <button type="button" class="apple-link" data-nav="#/meeting/${feat.id}/${featSumIdx}"><span>Open summary</span>${kitIcon('chevron.right', 13)}</button>
+            </div>` : `<div class="hub-feat-assets">
+              ${feat.assets.slice(0, 3).map((a, idx) => `<button type="button" class="cjump-pill" data-nav="#/meeting/${feat.id}/${idx}">${esc(a[1])}</button>`).join('')}
+            </div>
+            <div class="hub-feat-foot">
+              ${avatarStack(feat.people, 22)}
+              <button type="button" class="apple-link" data-nav="#/meeting/${feat.id}/${featRecIdx}"><span>Open meeting</span>${kitIcon('chevron.right', 13)}</button>
+            </div>`}
+        </div>
+      </article>
+      <div class="hub-meet-stack">
+        ${stack.map((m) => {
+          const rIdx = Math.max(0, m.assets.findIndex((a) => a[0] === 'video'));
+          const sIdx = m.assets.findIndex(isSummary);
+          const dur = m.assets[rIdx]?.[2] ? durationShort(m.assets[rIdx][2]) : '';
+          return `<article class="hub-meet-row">
+            <div class="hub-date-tile">
+              <span class="hub-date-mon">${esc(m.mon)}</span>
+              <span class="hub-date-day">${esc(m.day)}</span>
+            </div>
+            <div class="hub-meet-info">
+              <button type="button" class="file-title-link hub-meet-title" data-nav="#/meeting/${m.id}/${rIdx}">${esc(m.title)}</button>
+              <span class="hub-meet-meta">${dur ? `${esc(dur)} · ` : ''}${esc(m.host)}</span>
+            </div>
+            <div class="hub-meet-acts">
+              <button type="button" class="hub-act-pill is-play" data-nav="#/meeting/${m.id}/${rIdx}" aria-label="Play ${esc(m.title)}" title="Open recording">${kitIcon('play.fill', 11)}</button>
+              ${aiEnabled && sIdx >= 0 ? `<button type="button" class="hub-act-pill is-sum" data-nav="#/meeting/${m.id}/${sIdx}">${kitIcon('sparkles', 11, 'tint-ai')}<span>Summary</span></button>` : ''}
+            </div>
+          </article>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+
+  function syncHubMeetingsUI() {
+    if (!aiEnabled && hubMeetingTab === 'summaries') hubMeetingTab = 'all';
+    const host = $('#hubMeetingsHost', view);
+    if (!host) { route(); return; }
+    host.innerHTML = hubMeetingsContentHtml();
+    $$('[data-hub-mtab]', view).forEach((b) => {
+      const on = b.dataset.hubMtab === hubMeetingTab;
+      b.setAttribute('aria-selected', String(on));
+      b.classList.toggle('is-active', on);
+    });
+    const more = $('#hubMeetingsMore', view);
+    if (more) {
+      const href = hubMeetingTab === 'all' ? '#/meetings' : `#/meetings?tab=${hubMeetingTab}`;
+      more.setAttribute('href', href);
+      more.dataset.nav = href;
+    }
+  }
+
+  function hubFilesContentHtml() {
+    const q = (hubFileQ || '').trim().toLowerCase();
+    const list = files.filter((f) => {
+      if (hubFileTab === 'starred' && !f.starred) return false;
+      if (hubFileTab === 'shared' && f.mine && !access['file:' + f.id]?.length) return false;
+      if (['canvas', 'slides', 'sheets'].includes(hubFileTab) && f.type !== hubFileTab) return false;
+      if (q && !`${f.name} ${f.location} ${f.owner}`.toLowerCase().includes(q)) return false;
+      return true;
+    }).slice(0, 6);
+    if (!list.length) {
+      return `<div class="empty"><div class="empty-ic">${fileIcon('folder', 30)}</div><span>No matching files</span></div>`;
+    }
+    if (hubFileView === 'grid') {
+      return `<div class="grid files-grid hub-files-grid">${list.map(fileCard).join('')}</div>`;
+    }
+    return `<div class="file-table-wrap hub-table-wrap"><table class="table file-table hub-file-table">
+      <thead><tr><th>Name</th><th>Location</th><th>Owner</th><th>Modified</th><th class="sr-only">Actions</th></tr></thead>
+      <tbody>${list.map((f) => `<tr class="row" data-row-nav="#/file/${f.id}">
+        <td class="name"><div>${fileIcon(f.type, 24)}<button type="button" class="file-title-link" data-nav="#/file/${f.id}">${esc(f.name)}</button></div></td>
+        <td><span class="loc-pill">${esc(f.location)}</span></td>
+        <td><span class="owner-cell">${av(f.mine ? 'S. Bixing' : f.owner, 20)}<span>${f.mine ? 'You' : esc(f.owner)}</span></span></td>
+        <td class="muted-cell hub-time-cell">${esc(f.updated)}</td>
+        <td class="file-row-actions">
+          ${iconBtn(f.starred ? 'star.fill' : 'star', f.starred ? 'Remove star' : 'Star file', `data-star="${f.id}"`, `row-act${f.starred ? ' is-starred' : ''}`, f.starred ? 'tint-star' : '', 16)}
+          ${iconBtn('square.and.arrow.up', `Share ${f.name}`, `data-share="file:${f.id}"`, 'row-act', '', 16)}
+          ${iconBtn('ellipsis', `More options for ${f.name}`, `data-file-menu="${f.id}" aria-haspopup="true" aria-expanded="false"`, 'row-act', '', 16)}
+        </td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+
+  function syncHubFilesUI() {
+    const host = $('#hubFilesHost', view);
+    if (!host) { route(); return; }
+    host.innerHTML = hubFilesContentHtml();
+    $$('[data-hub-ftab]', view).forEach((b) => {
+      b.setAttribute('aria-selected', String(b.dataset.hubFtab === hubFileTab));
+    });
+    $$('[data-hub-fview]', view).forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.hubFview === hubFileView));
+    });
+    window.LiquidGlass?.syncSegmented?.($('.hub-files-bar .seg', view));
+  }
+
+  function pageHomeHub() {
+    const activeSkill = homeSkillId ? getSkillById(homeSkillId) : null;
+    const placeholder = activeSkill ? skillPlaceholder(activeSkill) : 'Ask AI to find a file, recap a meeting, or create…';
+    const chipsHtml = homeContextChipsHtml();
+    const m = currentModelObj();
+    const mTabs = aiEnabled
+      ? [['all', 'All'], ['recordings', 'Recordings'], ['summaries', 'Summaries']]
+      : [['all', 'All'], ['recordings', 'Recordings']];
+    const activeMTab = (!aiEnabled && hubMeetingTab === 'summaries') ? 'all' : hubMeetingTab;
+    const fTabs = [['all', 'All'], ['starred', 'Starred'], ['shared', 'Shared'], ['canvas', 'Canvas'], ['slides', 'Slides'], ['sheets', 'Sheets']];
+    const topTpls = homeTemplates.slice(0, 4);
+
+    return `<div class="home home-v-hub${aiEnabled ? '' : ' is-ai-off'}">
+      <header class="hub-top">
+        <div class="hub-greet-row">
+          <h1 class="hub-greeting">${esc(hubGreeting())}</h1>
+          ${signedOut ? '' : `<span class="hub-pulse">${meetings.length} recordings · ${files.length} files</span>`}
+        </div>
+
+        ${aiEnabled ? `<div class="hub-ai-wrap">
+          <div class="prompt hub-ai-bar" id="homeComposer" data-glass="composer">
+            <span class="hub-ai-lead" aria-hidden="true">${kitIcon('sparkles', 16, 'tint-ai')}</span>
+            <input id="promptInput" type="text" class="hub-ai-input" aria-label="Ask AI or create" placeholder="${esc(placeholder)}" value="${esc(promptDraft)}" autocomplete="off" />
+            <div class="hub-ai-right">
+              <button type="button" class="composer-skill-btn hub-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 13, 'tint-ai')}<span>Skills</span></button>
+              <button type="button" class="model-picker-btn" id="modelPickerBtn" data-model-picker aria-haspopup="true" aria-expanded="false" title="Select AI model">
+                <span class="model-picker-label">${esc(m.label)}</span>
+                ${kitIcon('chevron.down', 12)}
+              </button>
+              <button type="button" id="sendBtn" class="composer-send-circle" aria-label="Send" title="Send"${promptDraft.trim() ? '' : ' disabled'}>${kitIcon('arrow.up', 16)}</button>
+            </div>
+          </div>
+          <div class="prompt-context hub-ctx-chips" id="homeContextChips"${chipsHtml ? '' : ' hidden'}>${chipsHtml}</div>
+        </div>` : ''}
+
+        <div class="hub-quick-strip" aria-label="Quick create">
+          <span class="hub-quick-lbl">Create:</span>
+          ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="hub-quick-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type}" data-tool="${type}">${fileIcon(type, 15)}<span>${esc(label)}</span></button>`).join('')}
+        </div>
+      </header>
+
+      ${signedOut ? `<section class="hub-auth-banner" aria-label="Sign in">
+        <h2 class="hub-auth-title">Sign in to see your meetings and files</h2>
+        <p class="hub-auth-sub">Access recordings, AI summaries, and your Drive in one calm command center.</p>
+        <div class="hub-auth-acts">
+          <button type="button" class="lg-btn lg-btn-primary" data-open-auth="signin">Sign in</button>
+          <button type="button" class="lg-btn lg-btn-glass" data-open-auth="signup">Get started</button>
+        </div>
+      </section>` : `
+      <section class="hub-meetings" aria-label="Recent meetings">
+        <div class="section-title home-recents-head">
+          <div class="home-recents-left">
+            <h2 class="section-heading">Recent meetings</h2>
+            <div class="home-recents-tabs" role="tablist" aria-label="Meetings filter">
+              ${mTabs.map(([key, lbl]) => `<button type="button" role="tab" class="home-recent-tab${activeMTab === key ? ' is-active' : ''}" data-hub-mtab="${key}" aria-selected="${activeMTab === key}">${lbl}</button>`).join('')}
+            </div>
+          </div>
+          <a id="hubMeetingsMore" class="apple-link" href="${activeMTab === 'all' ? '#/meetings' : `#/meetings?tab=${activeMTab}`}" data-nav="${activeMTab === 'all' ? '#/meetings' : `#/meetings?tab=${activeMTab}`}"><span>View all</span>${kitIcon('chevron.right', 13)}</a>
+        </div>
+        <div id="hubMeetingsHost">${hubMeetingsContentHtml()}</div>
+      </section>
+
+      <section class="hub-files" aria-label="Recent files">
+        <div class="section-title">
+          <h2 class="section-heading">Recent files</h2>
+          <button type="button" class="apple-link" data-nav="#/files"><span>Open Drive</span>${kitIcon('chevron.right', 13)}</button>
+        </div>
+        <div class="page-subbar hub-files-bar">
+          <div class="page-tabs" role="tablist" aria-label="File filter">
+            ${fTabs.map(([key, lbl]) => `<button type="button" role="tab" class="page-tab" data-hub-ftab="${key}" aria-selected="${hubFileTab === key}">${lbl}</button>`).join('')}
+          </div>
+          <div class="page-subbar-right">
+            <label class="page-search is-compact hub-file-search">
+              ${kitIcon('magnifyingglass', 13)}
+              <input id="hubFileQ" type="search" aria-label="Filter files" placeholder="Filter files…" value="${esc(hubFileQ)}" autocomplete="off" />
+            </label>
+            <div class="seg" data-glass="segmented" data-glass-key="hub-fview" data-lg-key="hub-fview" role="group" aria-label="File layout">
+              <button type="button" class="seg-icon-btn" data-hub-fview="list" aria-label="List view" aria-pressed="${hubFileView === 'list'}" title="List view">${kitIcon('list.bullet', 15)}</button>
+              <button type="button" class="seg-icon-btn" data-hub-fview="grid" aria-label="Grid view" aria-pressed="${hubFileView === 'grid'}" title="Grid view">${kitIcon('square.grid.2x2', 15)}</button>
+            </div>
+          </div>
+        </div>
+        <div id="hubFilesHost">${hubFilesContentHtml()}</div>
+      </section>`}
+
+      <section class="hub-templates" aria-label="Templates">
+        <div class="section-title">
+          <h2 class="section-heading">Templates</h2>
+          <button type="button" class="apple-link" data-template-picker><span>All templates</span>${kitIcon('chevron.right', 13)}</button>
+        </div>
+        <div class="hub-tpl-row">
+          ${topTpls.map((tpl) => `<button type="button" class="template-card" data-template="${templateKey(tpl)}" aria-label="${esc(tpl[0])}">
+            <span class="template-thumb">
+              <img src="${tpl[4]}" alt="" />
+              <span class="template-type-badge" aria-hidden="true">${fileIcon(tpl[1], 18)}</span>
+              <span class="template-use-pill" aria-hidden="true">Use template</span>
+            </span>
+            <span class="template-caption">
+              <span class="template-title">${esc(tpl[0])}</span>
+              <span class="template-topic-tag">${esc(tpl[2])}</span>
+            </span>
+          </button>`).join('')}
+        </div>
+      </section>
+    </div>`;
+  }
+
   function pageHome() {
+    if (homeVariant === 'create') return pageHomeCreateFirst();
+    if (homeVariant === 'hub') return pageHomeHub();
     const isAsk = false;
     const activeSkill = homeSkillId ? getSkillById(homeSkillId) : null;
     const placeholder = activeSkill
@@ -5115,6 +5641,7 @@
     if (pi) {
       const send = $('#sendBtn');
       const autoSize = () => {
+        if (pi.tagName !== 'TEXTAREA') return;
         pi.style.height = 'auto';
         pi.style.height = Math.min(180, Math.max(52, pi.scrollHeight)) + 'px';
       };
@@ -5156,6 +5683,8 @@
 
     const cq = $('#containerQ');
     if (cq) cq.addEventListener('input', () => { containerQ = cq.value; rerender('#containerQ'); });
+    const hfq = $('#hubFileQ');
+    if (hfq) hfq.addEventListener('input', () => { hubFileQ = hfq.value; syncHubFilesUI(); });
 
     function bindCollapsibleSearch(wrapId, btnId, clearId, inputId, stateObj) {
       const wrap = $(wrapId);
@@ -5671,11 +6200,45 @@
     if (d.openAuth) { openAuthModal({ mode: d.openAuth }); return; }
     if (d.authComplete) { completeSignIn(); return; }
     if (d.signOut !== undefined) { setSignedOut(true, { toastMsg: 'Signed out' }); return; }
+    if (d.launchSkill) {
+      homeSkillId = homeSkillId === d.launchSkill ? null : d.launchSkill;
+      if (homeSkillId && WEBPAGE_SKILL_IDS.has(homeSkillId)) {
+        selectedTool = 'webpage';
+        promptMode = 'create';
+      }
+      syncHomeUI();
+      $('#promptInput')?.focus();
+      return;
+    }
+    if (d.homeVariant) {
+      const next = ['default', 'create', 'hub'].includes(d.homeVariant) ? d.homeVariant : 'default';
+      homeVariant = next;
+      store.set('homeVariant', next);
+      closePopover();
+      const label = HOME_VARIANTS.find((v) => v[0] === next)?.[1] || 'Default';
+      toast(`Home layout: ${label}`);
+      if (!parseHash().parts.length) route();
+      else location.hash = '#/';
+      return;
+    }
     if (d.avatarMenu !== undefined) {
       openPopover(t, [
-        menuAction('My channel', 'data-nav="#/explore?cat=my-channel"', kitIcon('person', 16)),
+        menuAction('My channel', 'data-nav="#/explore?cat=my-channel"', kitIcon('person.circle', 16)),
         menuAction('Account & Settings', 'data-settings="account"', kitIcon('gearshape', 16)),
-        menuAction('Sign out', 'data-sign-out', kitIcon('arrow.up.right', 16)),
+        `<div class="menu-group home-layout-group">
+          <span class="menu-label">Home layout</span>
+          ${HOME_VARIANTS.map(([id, title, sub]) => {
+            const on = homeVariant === id;
+            return `<button type="button" class="lg-menu-item home-var-item${on ? ' is-selected' : ''}" data-home-variant="${id}">
+              <span class="home-var-copy">
+                <span class="home-var-title">${esc(title)}</span>
+                <span class="home-var-sub">${esc(sub)}</span>
+              </span>
+              <span class="home-var-chk">${on ? kitIcon('checkmark', 14, 'tint-canvas') : ''}</span>
+            </button>`;
+          }).join('')}
+        </div>`,
+        `<div class="menu-group">${menuAction('Sign out', 'data-sign-out', kitIcon('arrow.up.right', 16))}</div>`,
       ].join(''), { align: 'right' });
       return;
     }
@@ -8341,6 +8904,10 @@ ${(m.answer || '').slice(0, 600)}`;
     if (d.closeDialog !== undefined) dialog.close();
     else if (d.exitPresent !== undefined) closePresenter();
     else if (d.dialogNav) { dialog.close(); location.hash = d.dialogNav; }
+    else if (d.createJump) { createJumpFilter = d.createJump; syncCreateJumpUI(); }
+    else if (d.hubMtab) { hubMeetingTab = d.hubMtab; syncHubMeetingsUI(); }
+    else if (d.hubFtab) { hubFileTab = d.hubFtab; syncHubFilesUI(); }
+    else if (d.hubFview) { hubFileView = d.hubFview; store.set('hubFileView', hubFileView); syncHubFilesUI(); }
     else if (d.homeRecent) { homeRecentFilter = d.homeRecent; syncHomeRecentsUI(); }
     else if (d.homeTab) { homeTab = d.homeTab; syncHashParams({ tab: d.homeTab === 'All' ? null : d.homeTab }); syncHomeShelfUI(); }
     else if (d.homeLayout) { homeLayout = d.homeLayout; store.set('homeLayout', homeLayout); syncHomeShelfUI(); }
