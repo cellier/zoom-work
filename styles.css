@@ -11527,3 +11527,8 @@ html[data-ai="off"] .skill-chip {
 [data-color-scheme="dark"] .context-chip.product-chip:hover {
   background: rgba(255, 255, 255, 0.14);
 }
+
+/* Wave 50 — Borderless 14px Spatial Group Gap Before Drive */
+#nav .nav-group-gap {
+  margin-top: 14px;
+}
