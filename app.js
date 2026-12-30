@@ -335,8 +335,11 @@
     const r = (rectEl || anchor).getBoundingClientRect();
     const pw = pop.offsetWidth, ph = pop.offsetHeight;
     let left = align === 'right' ? r.right - pw : r.left;
-    let top = r.bottom + offset;
-    if (top + ph > innerHeight - 10) top = Math.max(10, r.top - ph - offset);
+    const dockBar = anchor.closest?.('.hub-ai-dock-wrap')?.querySelector('#homeComposer');
+    const preferUp = Boolean(dockBar);
+    const upTopRef = dockBar ? dockBar.getBoundingClientRect().top : r.top;
+    let top = preferUp ? Math.max(10, upTopRef - ph - 10) : r.bottom + offset;
+    if (!preferUp && top + ph > innerHeight - 10) top = Math.max(10, r.top - ph - offset);
     left = Math.min(Math.max(10, left), innerWidth - pw - 10);
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
@@ -1359,22 +1362,6 @@
           ${signedOut ? '' : `<span class="hub-pulse">${meetings.length} recordings · ${files.length} files</span>`}
         </div>
 
-        ${aiEnabled ? `<div class="hub-ai-wrap">
-          <div class="prompt hub-ai-bar" id="homeComposer" data-glass="composer">
-            <span class="hub-ai-lead" aria-hidden="true">${kitIcon('magnifyingglass', 15)}</span>
-            <input id="promptInput" type="text" class="hub-ai-input" aria-label="Ask AI or create" placeholder="${esc(placeholder)}" value="${esc(promptDraft)}" autocomplete="off" />
-            <div class="hub-ai-right">
-              <button type="button" class="composer-skill-btn hub-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 13)}<span>Skills</span></button>
-              <button type="button" class="model-picker-btn" id="modelPickerBtn" data-model-picker aria-haspopup="true" aria-expanded="false" title="Select AI model">
-                <span class="model-picker-label">${esc(m.label)}</span>
-                ${kitIcon('chevron.down', 12)}
-              </button>
-              <button type="button" id="sendBtn" class="composer-send-circle" aria-label="Send" title="Send"${promptDraft.trim() ? '' : ' disabled'}>${kitIcon('arrow.up', 15)}</button>
-            </div>
-          </div>
-          <div class="prompt-context hub-ctx-chips" id="homeContextChips"${chipsHtml ? '' : ' hidden'}>${chipsHtml}</div>
-        </div>` : ''}
-
         <div class="hub-quick-strip" aria-label="Quick create">
           <span class="hub-quick-lbl">New:</span>
           ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="hub-quick-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type}" data-tool="${type}">${fileIcon(type, 16)}<span>${esc(label)}</span></button>`).join('')}
@@ -1442,6 +1429,25 @@
           </button>`).join('')}
         </div>
       </section>
+
+      ${aiEnabled ? `<div class="hub-dock-fade" aria-hidden="true"></div>
+      <div class="hub-ai-dock-wrap" aria-label="AI Dock">
+        <div class="prompt hub-ai-bar" id="homeComposer" data-glass="composer">
+          <div class="prompt-context hub-ctx-chips" id="homeContextChips"${chipsHtml ? '' : ' hidden'}>${chipsHtml}</div>
+          <div class="hub-ai-row">
+            <button type="button" class="composer-icon-btn hub-attach-btn" id="attachBtn" aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add context">${kitIcon('paperclip', 16)}</button>
+            <input id="promptInput" type="text" class="hub-ai-input" aria-label="Ask AI or create" placeholder="${esc(placeholder)}" value="${esc(promptDraft)}" autocomplete="off" />
+            <div class="hub-ai-right">
+              <button type="button" class="composer-skill-btn hub-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 13)}<span>Skills</span></button>
+              <button type="button" class="model-picker-btn" id="modelPickerBtn" data-model-picker aria-haspopup="true" aria-expanded="false" title="Select AI model">
+                <span class="model-picker-label">${esc(m.label)}</span>
+                ${kitIcon('chevron.down', 12)}
+              </button>
+              <button type="button" id="sendBtn" class="composer-send-circle hub-send-btn" aria-label="Send" title="Send"${promptDraft.trim() ? '' : ' disabled'}>${kitIcon('arrow.up', 15)}</button>
+            </div>
+          </div>
+        </div>
+      </div>` : ''}
     </div>`;
   }
 

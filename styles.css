@@ -13246,7 +13246,7 @@ html[data-ai="off"] .skill-chip {
 
 /* Band 1: Calm Asymmetric Recent Meetings Split (Zero Box-Inside-Box) */
 .home-v-hub .hub-meetings {
-  margin-bottom: 34px !important;
+  margin-bottom: 24px !important;
 }
 .home-v-hub .hub-meet-bento {
   display: grid;
@@ -13267,7 +13267,7 @@ html[data-ai="off"] .skill-chip {
   width: 100%;
   aspect-ratio: 16 / 9;
   height: auto !important;
-  max-height: 184px !important;
+  max-height: 174px !important;
   border-radius: 16px;
   overflow: hidden;
   cursor: pointer;
@@ -13599,5 +13599,180 @@ html[data-ai="off"] .skill-chip {
   .home-v-hub .hub-file-table thead th:nth-child(3),
   .home-v-hub .hub-file-table tbody td.col-own {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   Wave 54: Files & meetings Floating Bottom Liquid Glass AI Dock
+   ========================================================================== */
+.home.home-v-hub {
+  padding-top: 44px !important;
+  animation: none !important;
+  transform: none !important;
+}
+.home.home-v-hub:not(.is-ai-off) {
+  padding-bottom: 140px !important;
+}
+.home-v-hub .hub-top {
+  margin-bottom: 20px !important;
+}
+.home-v-hub .hub-greet-row {
+  margin-bottom: 8px !important;
+}
+.home-v-hub .hub-quick-strip {
+  margin-top: 0 !important;
+}
+
+/* Whisper-Soft Bottom Canvas Fade Veil */
+.home.home-v-hub > .hub-dock-fade,
+.hub-dock-fade {
+  position: fixed !important;
+  bottom: 0;
+  left: calc(var(--nav-width, 240px) + 24px);
+  right: 0;
+  height: 108px;
+  z-index: 40 !important;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(246, 248, 252, 0.94) 0%,
+    rgba(246, 248, 252, 0.62) 52%,
+    rgba(246, 248, 252, 0) 100%
+  );
+  transition: left 400ms var(--ease-nav-content);
+}
+[data-color-scheme="dark"] .home.home-v-hub > .hub-dock-fade,
+[data-color-scheme="dark"] .hub-dock-fade {
+  background: linear-gradient(
+    to top,
+    rgba(11, 12, 16, 0.94) 0%,
+    rgba(11, 12, 16, 0.62) 52%,
+    rgba(11, 12, 16, 0) 100%
+  ) !important;
+}
+.app.collapsed .hub-dock-fade {
+  left: 0;
+}
+
+/* Optically Centered Fixed Bottom Dock Wrapper */
+.home.home-v-hub > .hub-ai-dock-wrap,
+.hub-ai-dock-wrap {
+  position: fixed !important;
+  bottom: 20px;
+  left: calc(var(--nav-width, 240px) + 24px);
+  right: 0;
+  z-index: 45 !important;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  transition: left 400ms var(--ease-nav-content);
+}
+.app.collapsed .home.home-v-hub > .hub-dock-fade,
+.app.collapsed .hub-dock-fade {
+  left: 80px !important;
+}
+.app.collapsed .home.home-v-hub > .hub-ai-dock-wrap,
+.app.collapsed .hub-ai-dock-wrap {
+  left: 80px !important;
+}
+
+/* Sculptural Floating macOS 27 Tahoe Liquid Glass AI Dock */
+.home-v-hub .hub-ai-dock-wrap #homeComposer.hub-ai-bar {
+  pointer-events: auto;
+  width: min(680px, calc(100% - 144px)) !important;
+  max-width: 680px !important;
+  height: auto !important;
+  min-height: 54px !important;
+  border-radius: 27px !important;
+  padding: 8px 10px 8px 12px !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
+  backdrop-filter: blur(28px) saturate(185%) !important;
+  box-shadow:
+    0 12px 36px -6px rgba(15, 23, 42, 0.14),
+    0 2px 8px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.09) !important;
+  transition: box-shadow 200ms ease, background 200ms ease;
+}
+.home-v-hub .hub-ai-dock-wrap #homeComposer.hub-ai-bar:focus-within {
+  background: rgba(255, 255, 255, 0.88) !important;
+  box-shadow:
+    0 16px 42px -6px rgba(15, 23, 42, 0.18),
+    0 2px 10px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.14) !important;
+}
+[data-color-scheme="dark"] .home-v-hub .hub-ai-dock-wrap #homeComposer.hub-ai-bar {
+  background: rgba(28, 30, 38, 0.76) !important;
+  box-shadow:
+    0 16px 44px -6px rgba(0, 0, 0, 0.56),
+    0 2px 10px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.10) !important;
+}
+[data-color-scheme="dark"] .home-v-hub .hub-ai-dock-wrap #homeComposer.hub-ai-bar:focus-within {
+  background: rgba(34, 37, 46, 0.86) !important;
+  box-shadow:
+    0 20px 50px -6px rgba(0, 0, 0, 0.65),
+    0 2px 12px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.15) !important;
+}
+.hub-ai-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 38px;
+}
+.hub-ai-dock-wrap .hub-attach-btn {
+  width: 32px !important;
+  height: 32px !important;
+  flex: none;
+}
+.hub-ai-dock-wrap .hub-ai-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  color: var(--ink-primary);
+  outline: none;
+}
+.hub-ai-dock-wrap .hub-ai-input::placeholder {
+  color: var(--ink-tertiary);
+}
+.hub-ai-dock-wrap .hub-ai-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.hub-ai-dock-wrap .hub-send-btn {
+  width: 32px !important;
+  height: 32px !important;
+}
+.hub-ai-dock-wrap .hub-ctx-chips {
+  padding: 2px 4px 0;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .hub-dock-fade,
+  .hub-ai-dock-wrap {
+    left: 0 !important;
+  }
+  .hub-ai-dock-wrap {
+    padding: 0 16px;
+  }
+  .home-v-hub .hub-ai-dock-wrap #homeComposer.hub-ai-bar {
+    width: 100% !important;
   }
 }
