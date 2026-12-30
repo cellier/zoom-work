@@ -828,10 +828,11 @@
       ? homeTemplates.slice(2, 8)
       : (homeTab === 'All' ? homeTemplates.slice(0, 6) : homeTemplates);
     const templates = base.filter(([, , topic]) => homeTab === 'All' || homeTab === topic);
-    if (homeTab === 'Recent') return files.slice(0, 6).map(fileCard).join('');
+    if (homeTab === 'Recent' && homeVariant !== 'default') return files.slice(0, 6).map(fileCard).join('');
+    const useList = homeLayout === 'list' && homeVariant !== 'default';
     return templates.map((template) => {
       const [title, type, topic, , thumb] = template;
-      return homeLayout === 'list'
+      return useList
         ? `<button type="button" class="template-list-row" data-template="${templateKey(template)}">
             <img class="template-list-thumb" src="${thumb}" alt="" loading="lazy" />
             <span class="template-list-info"><span class="template-title">${esc(title)}</span><span class="template-sub">${topic}</span></span>
@@ -843,7 +844,7 @@
             </span>
             <span class="template-caption">
               <span class="template-title">${esc(title)}</span>
-              <span class="template-topic-tag">${esc(topic)} · ${esc(TYPES[type].label)}</span>
+              <span class="template-topic-tag">${homeVariant === 'default' ? esc(topic) : `${esc(topic)} · ${esc(TYPES[type].label)}`}</span>
             </span>
           </button>`;
     }).join('');
@@ -912,13 +913,15 @@
       return list.map((m) => {
         const recIdx = Math.max(0, m.assets.findIndex((a) => a[0] === 'video'));
         const dur = m.assets[recIdx]?.[2] ? durationShort(m.assets[recIdx][2]) : '';
-        return `<button type="button" class="recent-pill-card" data-nav="#/meeting/${m.id}/${recIdx}">
-          <span class="recent-pill-ic">${fileIcon('video', 28)}</span>
-          <span class="recent-pill-info">
-            <span class="recent-pill-name">${esc(m.title)}</span>
-            <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span>${dur ? `<span>${esc(dur)}</span>` : ''}</span>
+        return `<button type="button" class="recent-tile" data-nav="#/meeting/${m.id}/${recIdx}">
+          <span class="recent-tile-top">
+            <span class="recent-tile-ic">${fileIcon('video', 28)}</span>
+            ${dur ? `<span class="recent-tile-time">${esc(dur)}</span>` : ''}
           </span>
-          <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+          <span class="recent-tile-body">
+            <span class="recent-tile-title">${esc(m.title)}</span>
+            <span class="recent-tile-sub"><span>${esc(m.date)} · ${esc(m.host)}</span><span class="recent-tile-chev" aria-hidden="true">${kitIcon('chevron.right', 11)}</span></span>
+          </span>
         </button>`;
       }).join('');
     }
@@ -927,24 +930,28 @@
       return list.map((m) => {
         const sumIdx = Math.max(0, m.assets.findIndex(isSummary));
         const todos = MEETING_ACTION_ITEMS[m.id] || [];
-        const sub = todos.length ? `${todos.length} action items` : m.host;
-        return `<button type="button" class="recent-pill-card" data-nav="#/meeting/${m.id}/${sumIdx}">
-          <span class="recent-pill-ic is-summary">${kitIcon('sparkles', 18, 'tint-ai')}</span>
-          <span class="recent-pill-info">
-            <span class="recent-pill-name">${esc(m.title)}</span>
-            <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span><span>${esc(sub)}</span></span>
+        const sub = todos.length ? `${todos.length} action items · ${m.host}` : m.host;
+        return `<button type="button" class="recent-tile" data-nav="#/meeting/${m.id}/${sumIdx}">
+          <span class="recent-tile-top">
+            <span class="recent-tile-ic is-summary">${kitIcon('sparkles', 16, 'tint-ai')}</span>
+            <span class="recent-tile-time">${esc(m.date)}</span>
           </span>
-          <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+          <span class="recent-tile-body">
+            <span class="recent-tile-title">${esc(m.title)}</span>
+            <span class="recent-tile-sub"><span>${esc(sub)}</span><span class="recent-tile-chev" aria-hidden="true">${kitIcon('chevron.right', 11)}</span></span>
+          </span>
         </button>`;
       }).join('');
     }
-    return files.slice(0, 3).map((f) => `<button type="button" class="recent-pill-card" data-nav="#/file/${f.id}">
-      <span class="recent-pill-ic">${fileIcon(f.type, 28)}</span>
-      <span class="recent-pill-info">
-        <span class="recent-pill-name">${esc(f.name)}</span>
-        <span class="recent-pill-meta meta-pair"><span>${esc(f.location)}</span><span>${esc(f.updated)}</span></span>
+    return files.slice(0, 3).map((f) => `<button type="button" class="recent-tile" data-nav="#/file/${f.id}">
+      <span class="recent-tile-top">
+        <span class="recent-tile-ic">${fileIcon(f.type, 28)}</span>
+        <span class="recent-tile-time">${esc(f.updated)}</span>
       </span>
-      <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+      <span class="recent-tile-body">
+        <span class="recent-tile-title">${esc(f.name)}</span>
+        <span class="recent-tile-sub"><span>${esc(f.location)}</span><span class="recent-tile-chev" aria-hidden="true">${kitIcon('chevron.right', 11)}</span></span>
+      </span>
     </button>`).join('');
   }
 
@@ -956,8 +963,10 @@
     $$('[data-home-recent]', view).forEach((b) => {
       const on = b.dataset.homeRecent === homeRecentFilter;
       b.setAttribute('aria-selected', String(on));
+      b.setAttribute('aria-pressed', String(on));
       b.classList.toggle('is-active', on);
     });
+    window.LiquidGlass?.syncSegmented?.($('.home-recents-seg', view));
     const more = $('#homeRecentsMore', view);
     if (more) {
       const href = homeRecentsMoreHref();
@@ -1461,19 +1470,22 @@
       : (selectedTool === 'webpage'
         ? 'Describe the 3D scene, product, or interactive page to build…'
         : 'Ask anything, describe what to create, or type / for skills…');
-    const shelfTabs = signedOut ? ['All', 'Marketing', 'Sales', 'Design', 'Product', 'Branding', 'Research'] : ['All', 'Marketing', 'Sales', 'Design', 'Product', 'Branding', 'Research', 'Recent'];
-    if (signedOut && homeTab === 'Recent') homeTab = 'All';
+    const shelfTabs = ['All', 'Marketing', 'Sales', 'Design', 'Product', 'Branding', 'Research'];
+    if (homeTab === 'Recent') homeTab = 'All';
     const chipsHtml = homeContextChipsHtml();
     const m = currentModelObj();
-    const recentStrip = files.slice(0, 4);
+    const recentTabs = aiEnabled
+      ? [['files', 'Files'], ['recordings', 'Recordings'], ['summaries', 'Summaries']]
+      : [['files', 'Files'], ['recordings', 'Recordings']];
+    const activeRec = (!aiEnabled && homeRecentFilter === 'summaries') ? 'files' : homeRecentFilter;
 
-    return `<div class="home${aiEnabled ? '' : ' is-ai-off'}">
+    return `<div class="home home-v-default${aiEnabled ? '' : ' is-ai-off'}">
       <div class="create-hero">
         <h1 class="create-title">What will you create today?</h1>
       </div>
 
       <div class="shortcuts" aria-label="Creation tools">
-        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type && !isAsk}" data-tool="${type}">${fileIcon(type, 18)}<span>${esc(label)}</span></button>`).join('')}
+        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type && !isAsk}" data-tool="${type}">${fileIcon(type, 17)}<span>${esc(label)}</span></button>`).join('')}
       </div>
 
       ${aiEnabled ? `<div class="prompt" id="homeComposer" data-glass="composer">
@@ -1501,37 +1513,31 @@
 
       ${signedOut ? '' : `<section class="home-recents-strip" aria-label="Recents">
         <div class="section-title home-recents-head">
-          <div class="home-recents-left">
-            <h2 class="section-heading">Recents</h2>
-            <div class="home-recents-tabs" role="tablist" aria-label="Recents filter">
-              ${(aiEnabled ? [['files', 'Files'], ['recordings', 'Recordings'], ['summaries', 'Summaries']] : [['files', 'Files'], ['recordings', 'Recordings']]).map(([key, lbl]) => {
-                const active = ((!aiEnabled && homeRecentFilter === 'summaries') ? 'files' : homeRecentFilter) === key;
-                return `<button type="button" role="tab" class="home-recent-tab${active ? ' is-active' : ''}" data-home-recent="${key}" aria-selected="${active}">${lbl}</button>`;
+          <h2 class="section-heading">Recents</h2>
+          <div class="home-recents-right">
+            <div class="seg home-recents-seg" data-glass="segmented" data-glass-key="home-recents" data-lg-key="home-recents" role="tablist" aria-label="Recents filter">
+              ${recentTabs.map(([key, lbl]) => {
+                const active = activeRec === key;
+                return `<button type="button" role="tab" class="home-seg-btn${active ? ' is-active' : ''}" data-home-recent="${key}" aria-selected="${active}" aria-pressed="${active}">${lbl}</button>`;
               }).join('')}
             </div>
+            <a id="homeRecentsMore" class="apple-link" href="${homeRecentsMoreHref()}" data-nav="${homeRecentsMoreHref()}"><span>More</span>${kitIcon('chevron.right', 13)}</a>
           </div>
-          <a id="homeRecentsMore" class="apple-link" href="${homeRecentsMoreHref()}" data-nav="${homeRecentsMoreHref()}"><span>More</span>${kitIcon('chevron.right', 13)}</a>
         </div>
         <div class="recents-row" id="homeRecentsRow">${homeRecentsCardsHtml()}</div>
       </section>`}
 
       <section class="home-recent" aria-label="Templates">
-        <div class="section-title">
-          <h2 class="section-heading">Templates</h2>
-          <button type="button" class="apple-link shelf-more-link" data-nav="${homeTab === 'Recent' ? '#/files' : '#/explore?cat=templates'}"><span>${homeTab === 'Recent' ? 'Drive' : 'Explore'}</span>${kitIcon('chevron.right', 13)}</button>
-        </div>
-        <div class="page-subbar home-shelf-head">
-          <div class="page-tabs" role="tablist" aria-label="Template categories">
-            ${shelfTabs.map((tab) => `<button type="button" role="tab" class="page-tab" aria-selected="${homeTab === tab}" data-home-tab="${tab}">${tab}</button>`).join('')}
-          </div>
-          <div class="page-subbar-right shelf-head-right">
-            <div class="seg shelf-layout" data-glass="segmented" data-glass-key="home-layout" data-lg-key="home-layout" role="group" aria-label="Layout">
-              <button type="button" class="seg-icon-btn" data-home-layout="grid" aria-label="Grid view" aria-pressed="${homeLayout === 'grid'}" title="Grid view">${kitIcon('square.grid.2x2', 16)}</button>
-              <button type="button" class="seg-icon-btn" data-home-layout="list" aria-label="List view" aria-pressed="${homeLayout === 'list'}" title="List view">${kitIcon('list.bullet', 16)}</button>
+        <div class="home-tpl-head">
+          <div class="home-tpl-left">
+            <h2 class="section-heading">Templates</h2>
+            <div class="home-tpl-tabs" role="tablist" aria-label="Template categories">
+              ${shelfTabs.map((tab) => `<button type="button" role="tab" class="home-tpl-tab" aria-selected="${homeTab === tab}" data-home-tab="${tab}">${tab}</button>`).join('')}
             </div>
           </div>
+          <button type="button" class="apple-link shelf-more-link" data-nav="#/explore?cat=templates"><span>Explore</span>${kitIcon('chevron.right', 13)}</button>
         </div>
-        <div class="shelf-grid ${homeLayout}" id="homeShelfGrid">${homeShelfGridHtml()}</div>
+        <div class="shelf-grid grid" id="homeShelfGrid">${homeShelfGridHtml()}</div>
       </section>
     </div>`;
   }

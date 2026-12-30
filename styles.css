@@ -13776,3 +13776,376 @@ html[data-ai="off"] .skill-chip {
     width: 100% !important;
   }
 }
+
+/* ==========================================================================
+   Wave 55: Default Home 10x Mobbin x Apple VP Craft Redesign
+   Scoped STRICTLY to .home-v-default (Create first & Files & meetings untouched)
+   ========================================================================== */
+
+/* 1. Golden Editorial Measure & Above-the-Fold Cadence */
+.home.home-v-default {
+  max-width: 960px !important;
+  padding: 52px clamp(24px, 4vw, 44px) 76px !important;
+}
+.home-v-default .create-hero {
+  margin-bottom: 18px !important;
+}
+.home-v-default .create-title {
+  font-size: clamp(30px, 3vw, 35px) !important;
+  line-height: 1.16 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.03em !important;
+  margin: 0 !important;
+}
+
+/* 2. Strictly Spine-Aligned 7-Product Strip (<= 700px) */
+.home-v-default .shortcuts {
+  max-width: 700px !important;
+  margin: 0 auto 14px !important;
+  gap: 2px !important;
+}
+.home-v-default .shortcuts .type-pill,
+[data-color-scheme="dark"] .home-v-default .shortcuts .type-pill {
+  height: 30px !important;
+  padding: 0 9px 0 7px !important;
+  font-size: 12.5px !important;
+  gap: 5px !important;
+}
+
+/* 3. Sculptural macOS 27 Tahoe Liquid Glass Composer (Zero Blue Outline!) */
+.home-v-default #homeComposer {
+  max-width: 700px !important;
+  min-height: 112px !important;
+  border-radius: 24px !important;
+  padding: 15px 16px 10px !important;
+  margin: 0 auto !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
+  backdrop-filter: blur(28px) saturate(185%) !important;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.045),
+    0 12px 32px -8px rgba(15, 23, 42, 0.075),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.085) !important;
+  transition: background 180ms ease, box-shadow 200ms ease !important;
+}
+.home-v-default #homeComposer:focus-within {
+  background: rgba(255, 255, 255, 0.94) !important;
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.05),
+    0 16px 40px -10px rgba(15, 23, 42, 0.11),
+    inset 0 1px 0 #ffffff,
+    inset 0 0 0 1px rgba(15, 23, 42, 0.15) !important;
+}
+[data-color-scheme="dark"] .home-v-default #homeComposer {
+  background: rgba(30, 32, 42, 0.76) !important;
+  box-shadow:
+    0 14px 36px -10px rgba(0, 0, 0, 0.46),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.09) !important;
+}
+[data-color-scheme="dark"] .home-v-default #homeComposer:focus-within {
+  background: rgba(36, 38, 50, 0.90) !important;
+  box-shadow:
+    0 18px 44px -10px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18) !important;
+}
+.home-v-default #homeComposer .composer-textarea {
+  font-size: 15px !important;
+  line-height: 1.48 !important;
+  min-height: 44px !important;
+}
+.home-v-default #homeComposer #sendBtn:not(:disabled) {
+  background: var(--ink-primary) !important;
+  color: var(--canvas-bg, #ffffff) !important;
+}
+[data-color-scheme="dark"] .home-v-default #homeComposer #sendBtn:not(:disabled) {
+  background: #f5f5f7 !important;
+  color: #111318 !important;
+}
+
+/* 4. Tactile Whisper-Light Prompt Starters (Kill Dead 100px Gulf!) */
+.home-v-default .suggestions {
+  max-width: 700px !important;
+  margin: 12px auto 0 !important;
+  gap: 7px !important;
+}
+.home-v-default .suggestions .suggest-chip {
+  height: 29px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.64) !important;
+  box-shadow:
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.08),
+    0 1px 2px rgba(15, 23, 42, 0.025) !important;
+  color: var(--ink-secondary) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+}
+.home-v-default .suggestions .suggest-chip:hover {
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: var(--ink-primary) !important;
+  box-shadow:
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.13),
+    0 3px 8px rgba(15, 23, 42, 0.05) !important;
+}
+[data-color-scheme="dark"] .home-v-default .suggestions .suggest-chip {
+  background: rgba(255, 255, 255, 0.055) !important;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08) !important;
+  color: var(--ink-secondary) !important;
+}
+[data-color-scheme="dark"] .home-v-default .suggestions .suggest-chip:hover {
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: #f5f5f7 !important;
+}
+.home-v-default .suggestions .suggest-refresh {
+  width: 29px !important;
+  height: 29px !important;
+  border-radius: 999px !important;
+}
+
+/* 5. Recents Section — True macOS 27 Segmented Control & 2-Row Mini-Document Tiles */
+.home-v-default .home-recents-strip {
+  margin-top: 42px !important;
+  margin-bottom: 40px !important;
+}
+.home-v-default .home-recents-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 14px !important;
+}
+.home-v-default .home-recents-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.home-v-default .home-recents-seg {
+  height: 30px !important;
+  padding: 2px !important;
+  border-radius: 999px !important;
+  background: rgba(15, 23, 42, 0.055) !important;
+  box-shadow: inset 0 0 0 0.5px rgba(15, 23, 42, 0.05) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0 !important;
+}
+[data-color-scheme="dark"] .home-v-default .home-recents-seg {
+  background: rgba(255, 255, 255, 0.075) !important;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.07) !important;
+}
+.home-v-default .home-recents-seg .home-seg-btn {
+  position: relative;
+  z-index: 1;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+.home-v-default .home-recents-seg .home-seg-btn:hover {
+  color: var(--ink-primary);
+}
+.home-v-default .home-recents-seg .home-seg-btn[aria-selected="true"] {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+/* Tactile 2-Row Mini-Document Tiles */
+.home-v-default .recents-row {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+}
+.home-v-default .recent-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 98px;
+  padding: 15px 16px 14px;
+  border-radius: 16px;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 4px 12px -4px rgba(15, 23, 42, 0.045),
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.065);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: background 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+.home-v-default .recent-tile:hover {
+  background: #ffffff;
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 22px -6px rgba(15, 23, 42, 0.10),
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.09);
+}
+[data-color-scheme="dark"] .home-v-default .recent-tile {
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.24),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.075);
+}
+[data-color-scheme="dark"] .home-v-default .recent-tile:hover {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.42),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+}
+.home-v-default .recent-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.home-v-default .recent-tile-ic {
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.home-v-default .recent-tile-ic.is-summary {
+  border-radius: 8px;
+  background: rgba(10, 132, 255, 0.10);
+}
+[data-color-scheme="dark"] .home-v-default .recent-tile-ic.is-summary {
+  background: rgba(10, 132, 255, 0.16);
+}
+.home-v-default .recent-tile-time {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.home-v-default .recent-tile-body {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  width: 100%;
+}
+.home-v-default .recent-tile-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-v-default .recent-tile-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-tertiary);
+}
+.home-v-default .recent-tile-sub > span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-v-default .recent-tile-chev {
+  opacity: 0;
+  flex: none;
+  color: var(--ink-tertiary);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+.home-v-default .recent-tile:hover .recent-tile-chev {
+  opacity: 0.65;
+  transform: translateX(2px);
+}
+
+/* 6. Templates — Unified Single-Row Ink-Underline Header (Zero Grid/List Toggle!) */
+.home-v-default .home-recent {
+  margin-top: 40px !important;
+}
+.home-v-default .home-tpl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0 0 16px !important;
+}
+.home-v-default .home-tpl-left {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  min-width: 0;
+}
+.home-v-default .home-tpl-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.home-v-default .home-tpl-tabs::-webkit-scrollbar {
+  display: none;
+}
+.home-v-default .home-tpl-tab {
+  position: relative;
+  padding: 4px 0 6px;
+  border: none;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--ink-tertiary);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+.home-v-default .home-tpl-tab:hover {
+  color: var(--ink-secondary);
+}
+.home-v-default .home-tpl-tab[aria-selected="true"] {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+.home-v-default .home-tpl-tab[aria-selected="true"]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--ink-primary);
+}
+.home-v-default .shelf-grid.grid {
+  gap: 22px 18px !important;
+}
+
+@media (max-width: 900px) {
+  .home-v-default .recents-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .home-v-default .home-tpl-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+@media (max-width: 600px) {
+  .home-v-default .recents-row {
+    grid-template-columns: 1fr !important;
+  }
+}
