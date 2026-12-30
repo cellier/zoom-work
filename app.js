@@ -583,6 +583,8 @@
     ['Nordeni brand review', 'canvas', 'Design', 'Collect feedback on the visual direction, photography and typography.', 'assets/template-28605.png'],
     ['Business proposal', 'paper', 'Marketing', 'Outline the opportunity, approach and expected results.', 'assets/template-28610.png'],
     ['Circle.Circle brand intro', 'slides', 'Product', 'Introduce the home furnishing platform, audience and brand direction.', 'assets/template-28615.png'],
+    ['Product requirements doc', 'canvas', 'Product', 'Align engineering, design, and milestones in one clear spec.', 'assets/covers/cover-document.jpg'],
+    ['Project budget tracker', 'sheets', 'Marketing', 'Track quarterly forecasts, unit economics, and budget allocation.', 'assets/covers/cover-metrics.jpg'],
   ];
   const templateKey = (template) => homeTemplates.indexOf(template) + 1;
   const HOME_VARIANTS = [
@@ -601,7 +603,6 @@
     { id: 'apple-launch-film', label: 'Apple Launch Film', icon: 'video' },
     { id: 'keynote-storyteller', label: 'Keynote Storyteller', icon: 'rectangle.split.2x1' },
     { id: 'staff-prd-architect', label: 'Staff PRD', icon: 'doc.richtext' },
-    { id: 'cfo-financial-model', label: 'CFO Model', icon: 'chart.bar.xaxis' },
   ];
   let homeTab = 'All';
   let homeRecentFilter = 'files';
@@ -820,7 +821,10 @@
   }
 
   function homeShelfGridHtml() {
-    const templates = homeTemplates.filter(([, , topic]) => homeTab === 'All' || homeTab === topic);
+    const base = (homeVariant === 'create' && homeTab === 'All')
+      ? homeTemplates.slice(2, 8)
+      : (homeTab === 'All' ? homeTemplates.slice(0, 6) : homeTemplates);
+    const templates = base.filter(([, , topic]) => homeTab === 'All' || homeTab === topic);
     if (homeTab === 'Recent') return files.slice(0, 6).map(fileCard).join('');
     return templates.map((template) => {
       const [title, type, topic, , thumb] = template;
@@ -832,13 +836,11 @@
           </button>`
         : `<button type="button" class="template-card" data-template="${templateKey(template)}" aria-label="${esc(title)}">
             <span class="template-thumb">
-              <img src="${thumb}" alt="" />
-              <span class="template-type-badge" data-glass="pill" aria-hidden="true">${fileIcon(type, 18)}</span>
-              <span class="template-use-pill" data-glass="pill" aria-hidden="true">Use template</span>
+              <img src="${thumb}" alt="" draggable="false" />
             </span>
             <span class="template-caption">
               <span class="template-title">${esc(title)}</span>
-              <span class="template-topic-tag">${esc(topic)}</span>
+              <span class="template-topic-tag">${esc(topic)} · ${esc(TYPES[type].label)}</span>
             </span>
           </button>`;
     }).join('');
@@ -903,12 +905,12 @@
   function homeRecentsCardsHtml() {
     if (!aiEnabled && homeRecentFilter === 'summaries') homeRecentFilter = 'files';
     if (homeRecentFilter === 'recordings') {
-      const list = meetings.filter((m) => m.assets.some((a) => a[0] === 'video')).slice(0, 4);
+      const list = meetings.filter((m) => m.assets.some((a) => a[0] === 'video')).slice(0, 3);
       return list.map((m) => {
         const recIdx = Math.max(0, m.assets.findIndex((a) => a[0] === 'video'));
         const dur = m.assets[recIdx]?.[2] ? durationShort(m.assets[recIdx][2]) : '';
         return `<button type="button" class="recent-pill-card" data-nav="#/meeting/${m.id}/${recIdx}">
-          <span class="recent-pill-ic">${fileIcon('video', 24)}</span>
+          <span class="recent-pill-ic">${fileIcon('video', 28)}</span>
           <span class="recent-pill-info">
             <span class="recent-pill-name">${esc(m.title)}</span>
             <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span>${dur ? `<span>${esc(dur)}</span>` : ''}</span>
@@ -918,13 +920,13 @@
       }).join('');
     }
     if (homeRecentFilter === 'summaries') {
-      const list = meetings.filter((m) => m.assets.some(isSummary)).slice(0, 4);
+      const list = meetings.filter((m) => m.assets.some(isSummary)).slice(0, 3);
       return list.map((m) => {
         const sumIdx = Math.max(0, m.assets.findIndex(isSummary));
         const todos = MEETING_ACTION_ITEMS[m.id] || [];
         const sub = todos.length ? `${todos.length} action items` : m.host;
         return `<button type="button" class="recent-pill-card" data-nav="#/meeting/${m.id}/${sumIdx}">
-          <span class="recent-pill-ic is-summary">${kitIcon('sparkles', 17, 'tint-ai')}</span>
+          <span class="recent-pill-ic is-summary">${kitIcon('sparkles', 18, 'tint-ai')}</span>
           <span class="recent-pill-info">
             <span class="recent-pill-name">${esc(m.title)}</span>
             <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span><span>${esc(sub)}</span></span>
@@ -933,8 +935,8 @@
         </button>`;
       }).join('');
     }
-    return files.slice(0, 4).map((f) => `<button type="button" class="recent-pill-card" data-nav="#/file/${f.id}">
-      <span class="recent-pill-ic">${fileIcon(f.type, 24)}</span>
+    return files.slice(0, 3).map((f) => `<button type="button" class="recent-pill-card" data-nav="#/file/${f.id}">
+      <span class="recent-pill-ic">${fileIcon(f.type, 28)}</span>
       <span class="recent-pill-info">
         <span class="recent-pill-name">${esc(f.name)}</span>
         <span class="recent-pill-meta meta-pair"><span>${esc(f.location)}</span><span>${esc(f.updated)}</span></span>
@@ -988,73 +990,62 @@
 
   function createJumpCardsHtml() {
     if (!aiEnabled && createJumpFilter === 'summaries') createJumpFilter = 'all';
-    if (createJumpFilter === 'recordings') {
-      return meetings.filter((m) => m.assets.some((a) => a[0] === 'video')).slice(0, 4).map((m) => {
-        const recIdx = Math.max(0, m.assets.findIndex((a) => a[0] === 'video'));
-        const dur = m.assets[recIdx]?.[2] ? durationShort(m.assets[recIdx][2]) : '';
-        return `<button type="button" class="recent-pill-card" data-nav="#/meeting/${m.id}/${recIdx}">
-          <span class="recent-pill-ic">${fileIcon('video', 24)}</span>
-          <span class="recent-pill-info">
-            <span class="recent-pill-name">${esc(m.title)}</span>
-            <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span>${dur ? `<span>${esc(dur)}</span>` : ''}</span>
-          </span>
-          <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
-        </button>`;
-      }).join('');
-    }
-    if (createJumpFilter === 'summaries') {
-      return meetings.filter((m) => m.assets.some(isSummary)).slice(0, 4).map((m) => {
-        const sumIdx = Math.max(0, m.assets.findIndex(isSummary));
-        const todos = MEETING_ACTION_ITEMS[m.id] || [];
-        return `<button type="button" class="recent-pill-card" data-nav="#/meeting/${m.id}/${sumIdx}">
-          <span class="recent-pill-ic is-summary">${kitIcon('sparkles', 17, 'tint-ai')}</span>
-          <span class="recent-pill-info">
-            <span class="recent-pill-name">${esc(m.title)}</span>
-            <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span><span>${todos.length ? `${todos.length} action items` : esc(m.host)}</span></span>
-          </span>
-          <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
-        </button>`;
-      }).join('');
-    }
-    if (createJumpFilter === 'files') {
-      return files.slice(0, 4).map((f) => `<button type="button" class="recent-pill-card" data-nav="#/file/${f.id}">
-        <span class="recent-pill-ic">${fileIcon(f.type, 24)}</span>
-        <span class="recent-pill-info">
-          <span class="recent-pill-name">${esc(f.name)}</span>
-          <span class="recent-pill-meta meta-pair"><span>${esc(f.location)}</span><span>${esc(f.updated)}</span></span>
-        </span>
-        <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
-      </button>`).join('');
-    }
-    // 'all': 2 highlighted recent Meetings with quick actions + 2 recent Files
-    const meetCards = meetings.slice(0, 2).map((m) => {
+    const meetRow = (m) => {
       const recIdx = Math.max(0, m.assets.findIndex((a) => a[0] === 'video'));
       const sumIdx = m.assets.findIndex(isSummary);
       const dur = m.assets[recIdx]?.[2] ? durationShort(m.assets[recIdx][2]) : '';
-      return `<article class="create-jump-meet">
-        <div class="create-jump-top">
-          <span class="recent-pill-ic">${fileIcon('video', 22)}</span>
-          <div class="recent-pill-info">
-            <button type="button" class="file-title-link recent-pill-name" data-nav="#/meeting/${m.id}/${recIdx}">${esc(m.title)}</button>
-            <span class="recent-pill-meta meta-pair"><span>${esc(m.date)}</span>${dur ? `<span>${esc(dur)}</span>` : ''}</span>
-          </div>
+      return `<article class="cjump-row" data-row-nav="#/meeting/${m.id}/${recIdx}">
+        <span class="cjump-ic">${fileIcon('video', 24)}</span>
+        <div class="cjump-info">
+          <button type="button" class="file-title-link cjump-title" data-nav="#/meeting/${m.id}/${recIdx}">${esc(m.title)}</button>
+          <span class="cjump-meta">${esc(m.date)}${dur ? ` · ${esc(dur)}` : ''}</span>
         </div>
-        <div class="create-jump-acts">
-          <button type="button" class="cjump-pill" data-nav="#/meeting/${m.id}/${recIdx}">${kitIcon('play.fill', 10)}<span>Recording</span></button>
-          ${aiEnabled && sumIdx >= 0 ? `<button type="button" class="cjump-pill is-ai" data-nav="#/meeting/${m.id}/${sumIdx}">${kitIcon('sparkles', 11, 'tint-ai')}<span>Summary</span></button>` : ''}
-          <button type="button" class="cjump-icon-btn" data-meeting-draft="${m.id}" data-meeting-part="${sumIdx >= 0 ? sumIdx : recIdx}" aria-label="Turn into doc" title="Turn into doc">${kitIcon('doc.richtext', 12)}</button>
+        <div class="cjump-hover-acts">
+          ${aiEnabled && sumIdx >= 0 ? `<button type="button" class="cjump-link" data-nav="#/meeting/${m.id}/${sumIdx}">Summary</button>` : ''}
+          <button type="button" class="cjump-link" data-nav="#/meeting/${m.id}/${recIdx}">Play</button>
+          <button type="button" class="cjump-ic-act" data-meeting-draft="${m.id}" data-meeting-part="${sumIdx >= 0 ? sumIdx : recIdx}" aria-label="Turn into doc" title="Turn into doc">${kitIcon('doc.richtext', 13)}</button>
         </div>
+        <span class="cjump-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
       </article>`;
-    }).join('');
-    const fileCards = files.slice(0, 2).map((f) => `<button type="button" class="recent-pill-card is-tall" data-nav="#/file/${f.id}">
-      <span class="recent-pill-ic">${fileIcon(f.type, 24)}</span>
-      <span class="recent-pill-info">
-        <span class="recent-pill-name">${esc(f.name)}</span>
-        <span class="recent-pill-meta meta-pair"><span>${esc(f.location)}</span><span>${esc(f.updated)}</span></span>
-      </span>
-      <span class="recent-pill-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
-    </button>`).join('');
-    return meetCards + fileCards;
+    };
+    const sumRow = (m) => {
+      const sumIdx = Math.max(0, m.assets.findIndex(isSummary));
+      const todos = MEETING_ACTION_ITEMS[m.id] || [];
+      return `<article class="cjump-row" data-row-nav="#/meeting/${m.id}/${sumIdx}">
+        <span class="cjump-ic is-summary">${kitIcon('sparkles', 16, 'tint-ai')}</span>
+        <div class="cjump-info">
+          <button type="button" class="file-title-link cjump-title" data-nav="#/meeting/${m.id}/${sumIdx}">${esc(m.title)}</button>
+          <span class="cjump-meta">${esc(m.date)} · ${todos.length ? `${todos.length} action items` : esc(m.host)}</span>
+        </div>
+        <div class="cjump-hover-acts">
+          <button type="button" class="cjump-link" data-nav="#/meeting/${m.id}/${sumIdx}">Open</button>
+        </div>
+        <span class="cjump-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+      </article>`;
+    };
+    const fileRow = (f) => `<article class="cjump-row" data-row-nav="#/file/${f.id}">
+      <span class="cjump-ic">${fileIcon(f.type, 24)}</span>
+      <div class="cjump-info">
+        <button type="button" class="file-title-link cjump-title" data-nav="#/file/${f.id}">${esc(f.name)}</button>
+        <span class="cjump-meta">${esc(f.location)} · ${esc(f.updated)}</span>
+      </div>
+      <span class="cjump-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
+    </article>`;
+
+    if (createJumpFilter === 'recordings') {
+      const list = meetings.filter((m) => m.assets.some((a) => a[0] === 'video')).slice(0, 4);
+      return `<div class="cjump-col">${list.slice(0, 2).map(meetRow).join('')}</div><div class="cjump-col">${list.slice(2, 4).map(meetRow).join('')}</div>`;
+    }
+    if (createJumpFilter === 'summaries') {
+      const list = meetings.filter((m) => m.assets.some(isSummary)).slice(0, 4);
+      return `<div class="cjump-col">${list.slice(0, 2).map(sumRow).join('')}</div><div class="cjump-col">${list.slice(2, 4).map(sumRow).join('')}</div>`;
+    }
+    if (createJumpFilter === 'files') {
+      const list = files.slice(0, 4);
+      return `<div class="cjump-col">${list.slice(0, 2).map(fileRow).join('')}</div><div class="cjump-col">${list.slice(2, 4).map(fileRow).join('')}</div>`;
+    }
+    // 'all': Left col 2 Recent Meetings, Right col 2 Recent Files
+    return `<div class="cjump-col">${meetings.slice(0, 2).map(meetRow).join('')}</div><div class="cjump-col">${files.slice(0, 2).map(fileRow).join('')}</div>`;
   }
 
   function syncCreateJumpUI() {
@@ -1086,8 +1077,7 @@
     if (homeTab === 'Recent') homeTab = 'All';
     const chipsHtml = homeContextChipsHtml();
     const m = currentModelObj();
-    const heroTpl = homeTemplates[0];
-    const compTpls = [homeTemplates[1], homeTemplates[3]];
+    const featuredPair = [homeTemplates[0], homeTemplates[1]];
     const jumpTabs = aiEnabled
       ? [['all', 'All'], ['recordings', 'Recordings'], ['summaries', 'Summaries'], ['files', 'Files']]
       : [['all', 'All'], ['recordings', 'Recordings'], ['files', 'Files']];
@@ -1099,7 +1089,7 @@
       </div>
 
       <div class="shortcuts" aria-label="Creation tools">
-        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" data-glass="pill" data-glass-interactive aria-pressed="${aiEnabled && selectedTool === type}" data-tool="${type}">${fileIcon(type, 20)}<span>${esc(label)}</span></button>`).join('')}
+        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type}" data-tool="${type}">${fileIcon(type, 18)}<span>${esc(label)}</span></button>`).join('')}
       </div>
 
       ${aiEnabled ? `<div class="prompt create-v-composer" id="homeComposer" data-glass="composer">
@@ -1107,57 +1097,44 @@
         <textarea id="promptInput" class="composer-textarea" rows="3" aria-label="Create" placeholder="${esc(placeholder)}">${esc(promptDraft)}</textarea>
         <div class="prompt-bar">
           <div class="prompt-left">
-            <button type="button" class="composer-icon-btn" id="attachBtn" data-glass="pill" data-glass-interactive aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add context">${kitIcon('paperclip', 18)}</button>
-            <button type="button" class="composer-icon-btn" data-template-picker data-glass="pill" data-glass-interactive aria-label="Templates" title="Templates">${kitIcon('uiwindow.split.2x1', 18)}</button>
-            <button type="button" class="composer-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills data-glass="pill" data-glass-interactive aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 14, 'tint-ai')}<span>Skills</span></button>
+            <button type="button" class="composer-icon-btn" id="attachBtn" aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add context">${kitIcon('paperclip', 17)}</button>
+            <button type="button" class="composer-icon-btn" data-template-picker aria-label="Templates" title="Templates">${kitIcon('uiwindow.split.2x1', 17)}</button>
+            <button type="button" class="composer-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 14)}<span>Skills</span></button>
           </div>
           <div class="prompt-right">
             <button type="button" class="model-picker-btn" id="modelPickerBtn" data-model-picker aria-haspopup="true" aria-expanded="false" title="Select AI model">
               <span class="model-picker-label">${esc(m.label)}</span>
               ${kitIcon('chevron.down', 12)}
             </button>
-            <button type="button" id="sendBtn" class="composer-send-circle" aria-label="Create" title="Create"${promptDraft.trim() ? '' : ' disabled'}>${kitIcon('arrow.up', 17)}</button>
+            <button type="button" id="sendBtn" class="composer-send-circle" aria-label="Create" title="Create"${promptDraft.trim() ? '' : ' disabled'}>${kitIcon('arrow.up', 16)}</button>
           </div>
         </div>
       </div>
 
       <div class="create-skill-dock" aria-label="Featured skills">
-        ${CREATE_SKILL_LAUNCH.map((sk) => `<button type="button" class="create-skill-pill${homeSkillId === sk.id ? ' is-active' : ''}" data-launch-skill="${sk.id}" aria-pressed="${homeSkillId === sk.id}">${kitIcon(sk.icon, 13, 'tint-ai')}<span>${esc(sk.label)}</span></button>`).join('')}
+        ${CREATE_SKILL_LAUNCH.map((sk) => `<button type="button" class="create-skill-pill${homeSkillId === sk.id ? ' is-active' : ''}" data-launch-skill="${sk.id}" aria-pressed="${homeSkillId === sk.id}">${kitIcon(sk.icon, 13)}<span>${esc(sk.label)}</span></button>`).join('')}
       </div>` : ''}
 
-      <section class="create-templates-sec" aria-label="Start from a template">
+      <section class="create-templates-sec" aria-label="Featured templates">
         <div class="section-title">
-          <h2 class="section-heading">Start from a template</h2>
+          <h2 class="section-heading">Featured templates</h2>
           <button type="button" class="apple-link" data-nav="#/explore?cat=templates"><span>Explore all</span>${kitIcon('chevron.right', 13)}</button>
         </div>
 
-        <div class="create-bento">
-          <article class="create-bento-hero" data-template="${templateKey(heroTpl)}">
-            <img class="create-bento-img" src="${heroTpl[4]}" alt="" draggable="false" />
-            <span class="create-bento-scrim" aria-hidden="true"></span>
-            <span class="create-bento-badge">${fileIcon(heroTpl[1], 20)}</span>
-            <div class="create-bento-foot">
-              <div class="create-bento-copy">
-                <span class="create-bento-kicker">${esc(heroTpl[2])} · ${esc(TYPES[heroTpl[1]].label)}</span>
-                <h3 class="create-bento-title">${esc(heroTpl[0])}</h3>
-                <p class="create-bento-desc">${esc(heroTpl[3])}</p>
-              </div>
-              <button type="button" class="lg-btn lg-btn-primary create-bento-cta" data-template="${templateKey(heroTpl)}">Use template</button>
+        <div class="create-editorial-pair">
+          ${featuredPair.map((tpl) => `<article class="create-ed-card" data-template="${templateKey(tpl)}">
+            <div class="create-ed-frame">
+              <img src="${tpl[4]}" alt="" draggable="false" />
             </div>
-          </article>
-          <div class="create-bento-stack">
-            ${compTpls.map((tpl) => `<button type="button" class="create-bento-comp" data-template="${templateKey(tpl)}">
-              <span class="create-comp-thumb">
-                <img src="${tpl[4]}" alt="" draggable="false" />
-                <span class="create-comp-badge">${fileIcon(tpl[1], 16)}</span>
-              </span>
-              <span class="create-comp-copy">
-                <span class="create-bento-kicker">${esc(tpl[2])} · ${esc(TYPES[tpl[1]].label)}</span>
-                <span class="create-comp-title">${esc(tpl[0])}</span>
-                <span class="create-comp-desc">${esc(tpl[3])}</span>
-              </span>
-            </button>`).join('')}
-          </div>
+            <div class="create-ed-foot">
+              <div class="create-ed-copy">
+                <h3 class="create-ed-title">${esc(tpl[0])}</h3>
+                <p class="create-ed-desc">${esc(tpl[3])}</p>
+                <span class="create-ed-meta">${esc(tpl[2])} · ${esc(TYPES[tpl[1]].label)}</span>
+              </div>
+              <button type="button" class="create-ed-use" data-template="${templateKey(tpl)}">Use</button>
+            </div>
+          </article>`).join('')}
         </div>
 
         <div class="page-subbar home-shelf-head">
@@ -1184,7 +1161,7 @@
           </div>
           <a id="createJumpMore" class="apple-link" href="${createJumpMoreHref()}" data-nav="${createJumpMoreHref()}"><span>More</span>${kitIcon('chevron.right', 13)}</a>
         </div>
-        <div class="recents-row" id="createJumpRow">${createJumpCardsHtml()}</div>
+        <div class="create-jump-ledger" id="createJumpRow">${createJumpCardsHtml()}</div>
       </section>`}
     </div>`;
   }
@@ -1253,18 +1230,15 @@
         <div class="hub-feat-stage" data-nav="#/meeting/${feat.id}/${featRecIdx}">
           <img class="rec-cover" src="${esc(MEETING_COVERS[feat.id] || 'assets/covers/cover-midnight.jpg')}" alt="" draggable="false" />
           <span class="rec-scrim"></span>
-          <div class="hub-wave" aria-hidden="true">${WAVE_BARS.slice(0, 32).map((h) => `<span style="height:${Math.max(4, Math.min(16, Math.round(h * 0.2)))}px"></span>`).join('')}</div>
           <span class="hub-play-disc">${kitIcon('play.fill', 15)}</span>
-          <div class="hub-stage-foot">
-            <div class="hub-stage-copy">
-              <strong class="hub-stage-title">${esc(feat.title)}</strong>
-              <span class="hub-stage-meta">${esc(feat.date)} · ${esc(feat.host)}</span>
-            </div>
-            <span class="hub-dur-badge">${esc(featDur)}</span>
-          </div>
+          <span class="hub-dur-badge">${esc(featDur)}</span>
         </div>
         <div class="hub-feat-body">
-          ${aiEnabled ? `<p class="hub-takeaway">${kitIcon('sparkles', 13, 'tint-ai')}<span>${esc(featTakeaway)}</span></p>
+          <div class="hub-feat-head">
+            <button type="button" class="file-title-link hub-feat-title" data-nav="#/meeting/${feat.id}/${featRecIdx}">${esc(feat.title)}</button>
+            <span class="hub-feat-meta">${esc(feat.date)} · ${esc(feat.host)}</span>
+          </div>
+          ${aiEnabled ? `<p class="hub-takeaway">${esc(featTakeaway)}</p>
             <div class="hub-todo-list">${featTodos.map((td) => {
               const done = !!meetingTodosState[td.id];
               return `<button type="button" class="sum-todo${done ? ' is-done' : ''}" data-meet-todo="${td.id}" aria-pressed="${done}">
@@ -1273,14 +1247,9 @@
               </button>`;
             }).join('')}</div>
             <div class="hub-feat-foot">
-              ${avatarStack(feat.people, 22)}
               <button type="button" class="apple-link" data-nav="#/meeting/${feat.id}/${featSumIdx}"><span>Open summary</span>${kitIcon('chevron.right', 13)}</button>
-            </div>` : `<div class="hub-feat-assets">
-              ${feat.assets.slice(0, 3).map((a, idx) => `<button type="button" class="cjump-pill" data-nav="#/meeting/${feat.id}/${idx}">${esc(a[1])}</button>`).join('')}
-            </div>
-            <div class="hub-feat-foot">
-              ${avatarStack(feat.people, 22)}
-              <button type="button" class="apple-link" data-nav="#/meeting/${feat.id}/${featRecIdx}"><span>Open meeting</span>${kitIcon('chevron.right', 13)}</button>
+            </div>` : `<div class="hub-feat-foot">
+              <button type="button" class="apple-link" data-nav="#/meeting/${feat.id}/${featRecIdx}"><span>Open recording</span>${kitIcon('chevron.right', 13)}</button>
             </div>`}
         </div>
       </article>
@@ -1289,8 +1258,8 @@
           const rIdx = Math.max(0, m.assets.findIndex((a) => a[0] === 'video'));
           const sIdx = m.assets.findIndex(isSummary);
           const dur = m.assets[rIdx]?.[2] ? durationShort(m.assets[rIdx][2]) : '';
-          return `<article class="hub-meet-row">
-            <div class="hub-date-tile">
+          return `<article class="hub-meet-row" data-row-nav="#/meeting/${m.id}/${rIdx}">
+            <div class="hub-date-col">
               <span class="hub-date-mon">${esc(m.mon)}</span>
               <span class="hub-date-day">${esc(m.day)}</span>
             </div>
@@ -1299,9 +1268,10 @@
               <span class="hub-meet-meta">${dur ? `${esc(dur)} · ` : ''}${esc(m.host)}</span>
             </div>
             <div class="hub-meet-acts">
-              <button type="button" class="hub-act-pill is-play" data-nav="#/meeting/${m.id}/${rIdx}" aria-label="Play ${esc(m.title)}" title="Open recording">${kitIcon('play.fill', 11)}</button>
-              ${aiEnabled && sIdx >= 0 ? `<button type="button" class="hub-act-pill is-sum" data-nav="#/meeting/${m.id}/${sIdx}">${kitIcon('sparkles', 11, 'tint-ai')}<span>Summary</span></button>` : ''}
+              ${aiEnabled && sIdx >= 0 ? `<button type="button" class="cjump-link" data-nav="#/meeting/${m.id}/${sIdx}">Summary</button>` : ''}
+              <button type="button" class="cjump-link" data-nav="#/meeting/${m.id}/${rIdx}" aria-label="Play ${esc(m.title)}">Play</button>
             </div>
+            <span class="hub-row-chev" aria-hidden="true">${kitIcon('chevron.right', 12)}</span>
           </article>`;
         }).join('')}
       </div>
@@ -1341,17 +1311,17 @@
     if (hubFileView === 'grid') {
       return `<div class="grid files-grid hub-files-grid">${list.map(fileCard).join('')}</div>`;
     }
-    return `<div class="file-table-wrap hub-table-wrap"><table class="table file-table hub-file-table">
-      <thead><tr><th>Name</th><th>Location</th><th>Owner</th><th>Modified</th><th class="sr-only">Actions</th></tr></thead>
+    return `<div class="hub-finder-wrap"><table class="hub-file-table">
+      <thead><tr><th>Name</th><th>Location</th><th>Owner</th><th class="col-mod">Modified</th><th class="col-acts"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map((f) => `<tr class="row" data-row-nav="#/file/${f.id}">
-        <td class="name"><div>${fileIcon(f.type, 24)}<button type="button" class="file-title-link" data-nav="#/file/${f.id}">${esc(f.name)}</button></div></td>
-        <td><span class="loc-pill">${esc(f.location)}</span></td>
-        <td><span class="owner-cell">${av(f.mine ? 'S. Bixing' : f.owner, 20)}<span>${f.mine ? 'You' : esc(f.owner)}</span></span></td>
-        <td class="muted-cell hub-time-cell">${esc(f.updated)}</td>
-        <td class="file-row-actions">
-          ${iconBtn(f.starred ? 'star.fill' : 'star', f.starred ? 'Remove star' : 'Star file', `data-star="${f.id}"`, `row-act${f.starred ? ' is-starred' : ''}`, f.starred ? 'tint-star' : '', 16)}
-          ${iconBtn('square.and.arrow.up', `Share ${f.name}`, `data-share="file:${f.id}"`, 'row-act', '', 16)}
-          ${iconBtn('ellipsis', `More options for ${f.name}`, `data-file-menu="${f.id}" aria-haspopup="true" aria-expanded="false"`, 'row-act', '', 16)}
+        <td class="col-name"><div class="hub-name-cell">${fileIcon(f.type, 22)}<button type="button" class="file-title-link hub-file-link" data-nav="#/file/${f.id}">${esc(f.name)}</button></div></td>
+        <td class="col-loc">${esc(f.location)}</td>
+        <td class="col-own">${f.mine ? 'You' : esc(f.owner)}</td>
+        <td class="col-mod hub-time-cell">${esc(f.updated)}</td>
+        <td class="col-acts file-row-actions">
+          ${iconBtn(f.starred ? 'star.fill' : 'star', f.starred ? 'Remove star' : 'Star file', `data-star="${f.id}"`, `row-act${f.starred ? ' is-starred' : ''}`, f.starred ? 'tint-star' : '', 15)}
+          ${iconBtn('square.and.arrow.up', `Share ${f.name}`, `data-share="file:${f.id}"`, 'row-act', '', 15)}
+          ${iconBtn('ellipsis', `More options for ${f.name}`, `data-file-menu="${f.id}" aria-haspopup="true" aria-expanded="false"`, 'row-act', '', 15)}
         </td>
       </tr>`).join('')}</tbody>
     </table></div>`;
@@ -1391,23 +1361,23 @@
 
         ${aiEnabled ? `<div class="hub-ai-wrap">
           <div class="prompt hub-ai-bar" id="homeComposer" data-glass="composer">
-            <span class="hub-ai-lead" aria-hidden="true">${kitIcon('sparkles', 16, 'tint-ai')}</span>
+            <span class="hub-ai-lead" aria-hidden="true">${kitIcon('magnifyingglass', 15)}</span>
             <input id="promptInput" type="text" class="hub-ai-input" aria-label="Ask AI or create" placeholder="${esc(placeholder)}" value="${esc(promptDraft)}" autocomplete="off" />
             <div class="hub-ai-right">
-              <button type="button" class="composer-skill-btn hub-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 13, 'tint-ai')}<span>Skills</span></button>
+              <button type="button" class="composer-skill-btn hub-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 13)}<span>Skills</span></button>
               <button type="button" class="model-picker-btn" id="modelPickerBtn" data-model-picker aria-haspopup="true" aria-expanded="false" title="Select AI model">
                 <span class="model-picker-label">${esc(m.label)}</span>
                 ${kitIcon('chevron.down', 12)}
               </button>
-              <button type="button" id="sendBtn" class="composer-send-circle" aria-label="Send" title="Send"${promptDraft.trim() ? '' : ' disabled'}>${kitIcon('arrow.up', 16)}</button>
+              <button type="button" id="sendBtn" class="composer-send-circle" aria-label="Send" title="Send"${promptDraft.trim() ? '' : ' disabled'}>${kitIcon('arrow.up', 15)}</button>
             </div>
           </div>
           <div class="prompt-context hub-ctx-chips" id="homeContextChips"${chipsHtml ? '' : ' hidden'}>${chipsHtml}</div>
         </div>` : ''}
 
         <div class="hub-quick-strip" aria-label="Quick create">
-          <span class="hub-quick-lbl">Create:</span>
-          ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="hub-quick-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type}" data-tool="${type}">${fileIcon(type, 15)}<span>${esc(label)}</span></button>`).join('')}
+          <span class="hub-quick-lbl">New:</span>
+          ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="hub-quick-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type}" data-tool="${type}">${fileIcon(type, 16)}<span>${esc(label)}</span></button>`).join('')}
         </div>
       </header>
 
@@ -1463,9 +1433,7 @@
         <div class="hub-tpl-row">
           ${topTpls.map((tpl) => `<button type="button" class="template-card" data-template="${templateKey(tpl)}" aria-label="${esc(tpl[0])}">
             <span class="template-thumb">
-              <img src="${tpl[4]}" alt="" />
-              <span class="template-type-badge" aria-hidden="true">${fileIcon(tpl[1], 18)}</span>
-              <span class="template-use-pill" aria-hidden="true">Use template</span>
+              <img src="${tpl[4]}" alt="" draggable="false" />
             </span>
             <span class="template-caption">
               <span class="template-title">${esc(tpl[0])}</span>
@@ -1499,7 +1467,7 @@
       </div>
 
       <div class="shortcuts" aria-label="Creation tools">
-        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" data-glass="pill" data-glass-interactive aria-pressed="${aiEnabled && selectedTool === type && !isAsk}" data-tool="${type}">${fileIcon(type, 20)}<span>${esc(label)}</span></button>`).join('')}
+        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type && !isAsk}" data-tool="${type}">${fileIcon(type, 18)}<span>${esc(label)}</span></button>`).join('')}
       </div>
 
       ${aiEnabled ? `<div class="prompt" id="homeComposer" data-glass="composer">
@@ -1507,16 +1475,16 @@
         <textarea id="promptInput" class="composer-textarea" rows="2" aria-label="${isAsk ? 'Ask your workspace' : 'Create'}" placeholder="${esc(placeholder)}">${esc(promptDraft)}</textarea>
         <div class="prompt-bar">
           <div class="prompt-left">
-            <button type="button" class="composer-icon-btn" id="attachBtn" data-glass="pill" data-glass-interactive aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add context">${kitIcon('paperclip', 18)}</button>
-            <button type="button" class="composer-icon-btn" data-template-picker data-glass="pill" data-glass-interactive aria-label="Templates" title="Templates">${kitIcon('uiwindow.split.2x1', 18)}</button>
-            <button type="button" class="composer-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills data-glass="pill" data-glass-interactive aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 14, 'tint-ai')}<span>Skills</span></button>
+            <button type="button" class="composer-icon-btn" id="attachBtn" aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add context">${kitIcon('paperclip', 17)}</button>
+            <button type="button" class="composer-icon-btn" data-template-picker aria-label="Templates" title="Templates">${kitIcon('uiwindow.split.2x1', 17)}</button>
+            <button type="button" class="composer-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 14)}<span>Skills</span></button>
           </div>
           <div class="prompt-right">
             <button type="button" class="model-picker-btn" id="modelPickerBtn" data-model-picker aria-haspopup="true" aria-expanded="false" title="Select AI model">
               <span class="model-picker-label">${esc(m.label)}</span>
               ${kitIcon('chevron.down', 12)}
             </button>
-            <button type="button" id="sendBtn" class="composer-send-circle" aria-label="${isAsk ? 'Ask' : 'Create'}" title="${isAsk ? 'Ask' : 'Create'}"${promptDraft.trim() ? '' : ' disabled'}>${kitIcon('arrow.up', 17)}</button>
+            <button type="button" id="sendBtn" class="composer-send-circle" aria-label="${isAsk ? 'Ask' : 'Create'}" title="${isAsk ? 'Ask' : 'Create'}"${promptDraft.trim() ? '' : ' disabled'}>${kitIcon('arrow.up', 16)}</button>
           </div>
         </div>
       </div>
@@ -6233,7 +6201,7 @@
                 <span class="home-var-title">${esc(title)}</span>
                 <span class="home-var-sub">${esc(sub)}</span>
               </span>
-              <span class="home-var-chk">${on ? kitIcon('checkmark', 14, 'tint-canvas') : ''}</span>
+              <span class="home-var-chk">${on ? kitIcon('checkmark', 13) : ''}</span>
             </button>`;
           }).join('')}
         </div>`,
