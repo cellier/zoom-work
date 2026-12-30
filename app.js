@@ -1058,10 +1058,8 @@
     $$('[data-home-recent]', view).forEach((b) => {
       const on = b.dataset.homeRecent === homeRecentFilter;
       b.setAttribute('aria-selected', String(on));
-      b.setAttribute('aria-pressed', String(on));
       b.classList.toggle('is-active', on);
     });
-    window.LiquidGlass?.syncSegmented?.($('.home-recents-seg', view));
     const more = $('#homeRecentsMore', view);
     if (more) {
       const href = homeRecentsMoreHref();
@@ -1163,10 +1161,8 @@
     $$('[data-create-jump]', view).forEach((b) => {
       const on = b.dataset.createJump === createJumpFilter;
       b.setAttribute('aria-selected', String(on));
-      b.setAttribute('aria-pressed', String(on));
       b.classList.toggle('is-active', on);
     });
-    window.LiquidGlass?.syncSegmented?.($('.create-jump-seg', view));
     const more = $('#createJumpMore', view);
     if (more) {
       const href = createJumpMoreHref();
@@ -1257,17 +1253,17 @@
       </section>
 
       ${signedOut ? '' : `<section class="create-jump-sec" aria-label="Jump back in">
-        <div class="section-title home-recents-head">
-          <h2 class="section-heading">Jump back in</h2>
-          <div class="home-recents-right">
-            <div class="seg home-recents-seg create-jump-seg" data-glass="segmented" data-glass-key="create-jump" data-lg-key="create-jump" role="tablist" aria-label="Recent items filter">
+        <div class="home-tpl-head">
+          <div class="home-tpl-left">
+            <h2 class="section-heading">Jump back in</h2>
+            <div class="home-tpl-tabs" role="tablist" aria-label="Recent items filter">
               ${jumpTabs.map(([key, lbl]) => {
                 const on = activeJump === key;
-                return `<button type="button" role="tab" class="home-seg-btn${on ? ' is-active' : ''}" data-create-jump="${key}" aria-selected="${on}" aria-pressed="${on}">${lbl}</button>`;
+                return `<button type="button" role="tab" class="home-tpl-tab${on ? ' is-active' : ''}" data-create-jump="${key}" aria-selected="${on}">${lbl}</button>`;
               }).join('')}
             </div>
-            <a id="createJumpMore" class="apple-link" href="${createJumpMoreHref()}" data-nav="${createJumpMoreHref()}"><span>More</span>${kitIcon('chevron.right', 13)}</a>
           </div>
+          <a id="createJumpMore" class="apple-link" href="${createJumpMoreHref()}" data-nav="${createJumpMoreHref()}"><span>More</span>${kitIcon('chevron.right', 13)}</a>
         </div>
         <div class="create-jump-ledger" id="createJumpRow">${createJumpCardsHtml()}</div>
       </section>`}
@@ -1394,10 +1390,8 @@
     $$('[data-hub-mtab]', view).forEach((b) => {
       const on = b.dataset.hubMtab === hubMeetingTab;
       b.setAttribute('aria-selected', String(on));
-      b.setAttribute('aria-pressed', String(on));
       b.classList.toggle('is-active', on);
     });
-    window.LiquidGlass?.syncSegmented?.($('.hub-meetings-seg', view));
     const more = $('#hubMeetingsMore', view);
     if (more) {
       const href = hubMeetingTab === 'all' ? '#/meetings' : `#/meetings?tab=${hubMeetingTab}`;
@@ -1484,17 +1478,17 @@
         </div>
       </section>` : `
       <section class="hub-meetings" aria-label="Recent meetings">
-        <div class="section-title home-recents-head">
-          <h2 class="section-heading">Recent meetings</h2>
-          <div class="home-recents-right">
-            <div class="seg home-recents-seg hub-meetings-seg" data-glass="segmented" data-glass-key="hub-meetings" data-lg-key="hub-meetings" role="tablist" aria-label="Meetings filter">
+        <div class="home-tpl-head">
+          <div class="home-tpl-left">
+            <h2 class="section-heading">Recent meetings</h2>
+            <div class="home-tpl-tabs" role="tablist" aria-label="Meetings filter">
               ${mTabs.map(([key, lbl]) => {
                 const on = activeMTab === key;
-                return `<button type="button" role="tab" class="home-seg-btn${on ? ' is-active' : ''}" data-hub-mtab="${key}" aria-selected="${on}" aria-pressed="${on}">${lbl}</button>`;
+                return `<button type="button" role="tab" class="home-tpl-tab${on ? ' is-active' : ''}" data-hub-mtab="${key}" aria-selected="${on}">${lbl}</button>`;
               }).join('')}
             </div>
-            <a id="hubMeetingsMore" class="apple-link" href="${activeMTab === 'all' ? '#/meetings' : `#/meetings?tab=${activeMTab}`}" data-nav="${activeMTab === 'all' ? '#/meetings' : `#/meetings?tab=${activeMTab}`}"><span>View all</span>${kitIcon('chevron.right', 13)}</a>
           </div>
+          <a id="hubMeetingsMore" class="apple-link" href="${activeMTab === 'all' ? '#/meetings' : `#/meetings?tab=${activeMTab}`}" data-nav="${activeMTab === 'all' ? '#/meetings' : `#/meetings?tab=${activeMTab}`}"><span>View all</span>${kitIcon('chevron.right', 13)}</a>
         </div>
         <div id="hubMeetingsHost">${hubMeetingsContentHtml()}</div>
       </section>
@@ -1605,17 +1599,17 @@
       </div>` : ''}
 
       ${signedOut ? '' : `<section class="home-recents-strip" aria-label="Recents">
-        <div class="section-title home-recents-head">
-          <h2 class="section-heading">Recents</h2>
-          <div class="home-recents-right">
-            <div class="seg home-recents-seg" data-glass="segmented" data-glass-key="home-recents" data-lg-key="home-recents" role="tablist" aria-label="Recents filter">
+        <div class="home-tpl-head">
+          <div class="home-tpl-left">
+            <h2 class="section-heading">Recents</h2>
+            <div class="home-tpl-tabs" role="tablist" aria-label="Recents filter">
               ${recentTabs.map(([key, lbl]) => {
                 const active = activeRec === key;
-                return `<button type="button" role="tab" class="home-seg-btn${active ? ' is-active' : ''}" data-home-recent="${key}" aria-selected="${active}" aria-pressed="${active}">${lbl}</button>`;
+                return `<button type="button" role="tab" class="home-tpl-tab${active ? ' is-active' : ''}" data-home-recent="${key}" aria-selected="${active}">${lbl}</button>`;
               }).join('')}
             </div>
-            <a id="homeRecentsMore" class="apple-link" href="${homeRecentsMoreHref()}" data-nav="${homeRecentsMoreHref()}"><span>More</span>${kitIcon('chevron.right', 13)}</a>
           </div>
+          <a id="homeRecentsMore" class="apple-link" href="${homeRecentsMoreHref()}" data-nav="${homeRecentsMoreHref()}"><span>More</span>${kitIcon('chevron.right', 13)}</a>
         </div>
         <div class="recents-row" id="homeRecentsRow">${homeRecentsCardsHtml()}</div>
       </section>`}
