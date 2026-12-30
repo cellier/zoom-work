@@ -580,14 +580,15 @@
   let suggestIdx = 0;
   let selectedTool = null;
   const homeTemplates = [
-    ['Discovery call recap', 'slides', 'Sales', 'Summarize the customer’s needs and capture the next steps.', 'assets/template-28589.png'],
-    ['Rebrand launch', 'slides', 'Branding', 'Lay out the new brand direction, launch plan and channel rollout.', 'assets/template-28594.png'],
-    ['Academic research', 'paper', 'Research', 'Develop the research question, method and key findings.', 'assets/template-28599.png'],
-    ['Nordeni brand review', 'canvas', 'Design', 'Collect feedback on the visual direction, photography and typography.', 'assets/template-28605.png'],
-    ['Business proposal', 'paper', 'Marketing', 'Outline the opportunity, approach and expected results.', 'assets/template-28610.png'],
-    ['Circle.Circle brand intro', 'slides', 'Product', 'Introduce the home furnishing platform, audience and brand direction.', 'assets/template-28615.png'],
-    ['Product requirements doc', 'canvas', 'Product', 'Align engineering, design, and milestones in one clear spec.', 'assets/covers/cover-document.jpg'],
-    ['Project budget tracker', 'sheets', 'Marketing', 'Track quarterly forecasts, unit economics, and budget allocation.', 'assets/covers/cover-metrics.jpg'],
+    ['Executive keynote deck', 'slides', 'Sales', 'Tell a crisp product story with metrics and next steps.', 'assets/covers/cover-keynote.jpg'],
+    ['Brand launch narrative', 'slides', 'Branding', 'Align creative direction, milestones, and launch rollout.', 'assets/covers/cover-peach.jpg'],
+    ['Product requirements', 'canvas', 'Product', 'Structure goals, architecture trade-offs, and rollout gates in one living spec.', 'assets/covers/cover-document.jpg'],
+    ['Design system review', 'canvas', 'Design', 'Capture visual direction, typography craft, and component critique.', 'assets/covers/cover-editorial.jpg'],
+    ['FY27 financial model', 'sheets', 'Marketing', 'Model ARR growth, budget allocation, and live scenario variance formulas.', 'assets/covers/cover-metrics.jpg'],
+    ['Interactive launch microsite', 'webpage', 'Product', 'Ship a responsive 3D spatial product showcase ready for live preview.', 'assets/covers/cover-spatial.jpg'],
+    ['Research synthesis report', 'paper', 'Research', 'Distill interview insights, methodology, and executive recommendations.', 'assets/covers/cover-waves.jpg'],
+    ['Sprint planning board', 'whiteboard', 'Design', 'Cluster priorities, map dependencies, and run focused team workshops.', 'assets/covers/cover-freeform.jpg'],
+    ['Technical architecture RFC', 'paper', 'Engineering', 'Document system invariants, latency benchmarks, and migration plans.', 'assets/covers/cover-blueprint.jpg'],
   ];
   const templateKey = (template) => homeTemplates.indexOf(template) + 1;
   const HOME_VARIANTS = [
@@ -801,11 +802,32 @@
     return parts.join('');
   }
 
+  const HOME_PROMPT_STARTERS = [
+    [
+      { icon: 'sparkles', label: 'Recap Weekly Sync' },
+      { icon: 'rectangle.split.2x1', label: 'Q1 strategy deck' },
+      { icon: 'chart.bar.xaxis', label: 'FY27 budget model' },
+      { icon: 'globe', label: '3D product page' },
+    ],
+    [
+      { icon: 'doc.richtext', label: 'Staff PRD from call' },
+      { icon: 'checklist', label: 'Extract action items' },
+      { icon: 'scribble.variable', label: 'Q2 brainstorm board' },
+      { icon: 'video', label: '90s launch clip' },
+    ],
+    [
+      { icon: 'note.text', label: 'Executive 6-pager' },
+      { icon: 'chart.bar.xaxis', label: 'Quarterly KPI sheet' },
+      { icon: 'rectangle.split.2x1', label: 'Board review deck' },
+      { icon: 'sparkles', label: 'Q1 roadmap risks' },
+    ],
+  ];
+
   function homeSuggestionsHtml() {
     const isAsk = promptMode === 'ask';
     const activeSkill = homeSkillId ? getSkillById(homeSkillId) : null;
     if (!isAsk && activeSkill && activeSkill.starterPrompts?.length) {
-      return activeSkill.starterPrompts.slice(0, 4).map((label) => `<button type="button" class="suggest-chip is-skill-starter" data-suggest="${esc(label)}" data-suggest-direct="1">${kitIcon('slider.horizontal.3', 12, 'tint-ai')}<span>${esc(label)}</span></button>`).join('');
+      return activeSkill.starterPrompts.slice(0, 4).map((label) => `<button type="button" class="suggest-chip is-skill-starter" data-suggest="${esc(label)}" data-suggest-direct="1">${kitIcon('sparkles', 12, 'tint-ai')}<span>${esc(label)}</span></button>`).join('');
     }
     if (!isAsk && selectedTool === 'webpage') {
       return WEBPAGE_SUGGESTIONS.map((label) => `<button type="button" class="suggest-chip is-web-starter" data-suggest="${esc(label)}" data-suggest-direct="1">${kitIcon('globe', 12, 'tint-ai')}<span>${esc(label)}</span></button>`).join('');
@@ -816,11 +838,33 @@
     if (!isAsk && selectedTool === 'video') {
       return CLIPS_SUGGESTIONS.map((label) => `<button type="button" class="suggest-chip is-web-starter" data-suggest="${esc(label)}" data-suggest-direct="1">${kitIcon('video', 12, 'tint-ai')}<span>${esc(label)}</span></button>`).join('');
     }
-    const items = isAsk ? ['Find the launch plan', 'Summarize the weekly sync', 'What is in the marketing budget?'] : suggestionSets[suggestIdx];
-    return items.map((label) => `<button type="button" class="suggest-chip" data-suggest="${esc(label)}">${esc(label)}</button>`).join('')
-      + (isAsk
-        ? `<button type="button" class="suggest-chip suggest-util" data-chat-history>${kitIcon('clock.arrow.circlepath', 14, 'tint-ai')}<span>History</span></button>`
-        : iconBtn('arrow.clockwise', 'More ideas', 'id="refreshSuggest"', 'suggest-refresh', '', 16));
+    if (isAsk) {
+      const items = ['Find the launch plan', 'Summarize the weekly sync', 'What is in the marketing budget?'];
+      return items.map((label) => `<button type="button" class="suggest-chip" data-suggest="${esc(label)}">${esc(label)}</button>`).join('')
+        + `<button type="button" class="suggest-chip suggest-util" data-chat-history>${kitIcon('clock.arrow.circlepath', 14, 'tint-ai')}<span>History</span></button>`;
+    }
+    const set = HOME_PROMPT_STARTERS[suggestIdx % HOME_PROMPT_STARTERS.length];
+    return set.map(({ icon, label }) => `<button type="button" class="suggest-chip has-ic" data-suggest="${esc(label)}">${kitIcon(icon, 12)}<span>${esc(label)}</span></button>`).join('')
+      + iconBtn('arrow.clockwise', 'More ideas', 'id="refreshSuggest"', 'suggest-refresh', '', 15);
+  }
+
+  function homeTemplateCardHtml(template) {
+    const [title, type, topic, , thumb] = template;
+    return `<button type="button" class="template-card" data-template="${templateKey(template)}" aria-label="${esc(title)}">
+      <span class="template-thumb">
+        <img src="${thumb}" alt="" draggable="false" />
+      </span>
+      <span class="template-caption">
+        <span class="template-title-row">
+          ${fileIcon(type, 18)}
+          <span class="template-title">${esc(title)}</span>
+        </span>
+        <span class="template-meta-swap">
+          <span class="template-topic-tag">${esc(topic)}</span>
+          <span class="template-use-cue" aria-hidden="true">Use ${kitIcon('chevron.right', 11)}</span>
+        </span>
+      </span>
+    </button>`;
   }
 
   function homeShelfGridHtml() {
@@ -828,26 +872,7 @@
       ? homeTemplates.slice(2, 8)
       : (homeTab === 'All' ? homeTemplates.slice(0, 6) : homeTemplates);
     const templates = base.filter(([, , topic]) => homeTab === 'All' || homeTab === topic);
-    if (homeTab === 'Recent' && homeVariant !== 'default') return files.slice(0, 6).map(fileCard).join('');
-    const useList = homeLayout === 'list' && homeVariant !== 'default';
-    return templates.map((template) => {
-      const [title, type, topic, , thumb] = template;
-      return useList
-        ? `<button type="button" class="template-list-row" data-template="${templateKey(template)}">
-            <img class="template-list-thumb" src="${thumb}" alt="" loading="lazy" />
-            <span class="template-list-info"><span class="template-title">${esc(title)}</span><span class="template-sub">${topic}</span></span>
-            ${fileIcon(type, 22)}
-          </button>`
-        : `<button type="button" class="template-card" data-template="${templateKey(template)}" aria-label="${esc(title)}">
-            <span class="template-thumb">
-              <img src="${thumb}" alt="" draggable="false" />
-            </span>
-            <span class="template-caption">
-              <span class="template-title">${esc(title)}</span>
-              <span class="template-topic-tag">${homeVariant === 'default' ? esc(topic) : `${esc(topic)} · ${esc(TYPES[type].label)}`}</span>
-            </span>
-          </button>`;
-    }).join('');
+    return templates.map(homeTemplateCardHtml).join('');
   }
 
   // Targeted in-place updates for Home so toggling pills/modes/tabs NEVER destroys #view or flashes!
@@ -906,21 +931,76 @@
     return '#/files?tab=recent';
   }
 
+  function recentFileWellHtml(f) {
+    const c = fileContent(f) || {};
+    if (f.type === 'slides') {
+      const s0 = (c.slides && c.slides[0]) || { title: f.name, body: 'Key milestones & narrative arc' };
+      const sub = String(s0.body || '').split('\n').filter(Boolean)[0] || f.location;
+      return `<div class="rw-stage rw-slide-stage">
+        <div class="rw-slide">
+          <span class="rw-slide-bar"></span>
+          <div class="rw-slide-title">${esc(s0.title || f.name)}</div>
+          <div class="rw-slide-sub">${esc(sub)}</div>
+        </div>
+      </div>`;
+    }
+    if (f.type === 'sheets' || f.type === 'table') {
+      const rows = (c.cells && c.cells.length) ? c.cells.slice(0, 4) : [['Item', 'Q1', 'Q2'], ['Core', '$420K', '$510K'], ['Growth', '$180K', '$240K'], ['Total', '$600K', '$750K']];
+      return `<div class="rw-stage">
+        <div class="rw-sheet">
+          ${rows.map((r, idx) => `<div class="rw-sheet-row${idx === 0 ? ' is-head' : ''}">${r.slice(0, 3).map((v) => `<span>${esc(String(v ?? ''))}</span>`).join('')}</div>`).join('')}
+        </div>
+      </div>`;
+    }
+    if (f.type === 'whiteboard' || f.type === 'diagram') {
+      const notes = (c.notes && c.notes.length) ? c.notes.slice(0, 3) : [{ text: 'Q2 priorities', color: 'sun' }, { text: 'Launch sync', color: 'sky' }];
+      return `<div class="rw-stage rw-board">
+        ${notes.map((n, i) => `<div class="rw-sticky is-${i % 3}">${esc(String(n.text || '').slice(0, 34))}</div>`).join('')}
+      </div>`;
+    }
+    if (f.type === 'webpage') {
+      return `<div class="rw-stage">
+        <div class="rw-web">
+          <div class="rw-web-bar"><span></span><span></span><span></span><em>zoom.work/${esc(f.id)}</em></div>
+          <div class="rw-web-hero"><img src="assets/covers/cover-spatial.jpg" alt="" draggable="false" /></div>
+        </div>
+      </div>`;
+    }
+    // Canvas / Paper default porcelain micro-sheet
+    const lines = String(c.body || '').replace(/^#+\s*/gm, '').split('\n').map((s) => s.trim()).filter(Boolean);
+    const l1 = lines[0] || 'Executive summary and key launch milestones.';
+    const l2 = lines[1] || 'Owner sign-offs, metrics, and rollout schedule.';
+    return `<div class="rw-stage">
+      <div class="rw-doc">
+        <div class="rw-doc-title">${esc(f.name)}</div>
+        <span class="rw-doc-rule"></span>
+        <div class="rw-doc-line">${esc(l1)}</div>
+        <div class="rw-doc-line is-muted">${esc(l2)}</div>
+      </div>
+    </div>`;
+  }
+
   function homeRecentsCardsHtml() {
     if (!aiEnabled && homeRecentFilter === 'summaries') homeRecentFilter = 'files';
     if (homeRecentFilter === 'recordings') {
       const list = meetings.filter((m) => m.assets.some((a) => a[0] === 'video')).slice(0, 3);
       return list.map((m) => {
         const recIdx = Math.max(0, m.assets.findIndex((a) => a[0] === 'video'));
-        const dur = m.assets[recIdx]?.[2] ? durationShort(m.assets[recIdx][2]) : '';
-        return `<button type="button" class="recent-tile" data-nav="#/meeting/${m.id}/${recIdx}">
-          <span class="recent-tile-top">
-            <span class="recent-tile-ic">${fileIcon('video', 28)}</span>
-            ${dur ? `<span class="recent-tile-time">${esc(dur)}</span>` : ''}
+        const dur = m.assets[recIdx]?.[2] || '42:18';
+        const cover = MEETING_COVERS[m.id] || 'assets/covers/cover-midnight.jpg';
+        return `<button type="button" class="recent-artifact-card" data-nav="#/meeting/${m.id}/${recIdx}">
+          <span class="recent-well rw-recording">
+            <img class="rw-rec-cover" src="${esc(cover)}" alt="" draggable="false" />
+            <span class="rw-rec-scrim"></span>
+            <span class="rw-rec-play">${kitIcon('play.fill', 13)}</span>
+            <span class="rw-rec-dur">${esc(dur)}</span>
           </span>
-          <span class="recent-tile-body">
-            <span class="recent-tile-title">${esc(m.title)}</span>
-            <span class="recent-tile-sub"><span>${esc(m.date)} · ${esc(m.host)}</span><span class="recent-tile-chev" aria-hidden="true">${kitIcon('chevron.right', 11)}</span></span>
+          <span class="recent-cap">
+            <span class="recent-cap-top">
+              ${fileIcon('video', 18)}
+              <span class="recent-cap-title">${esc(m.title)}</span>
+            </span>
+            <span class="recent-cap-sub"><span>${esc(m.date)} · ${esc(m.host)}</span><span class="recent-cap-chev" aria-hidden="true">${kitIcon('chevron.right', 11)}</span></span>
           </span>
         </button>`;
       }).join('');
@@ -929,28 +1009,37 @@
       const list = meetings.filter((m) => m.assets.some(isSummary)).slice(0, 3);
       return list.map((m) => {
         const sumIdx = Math.max(0, m.assets.findIndex(isSummary));
-        const todos = MEETING_ACTION_ITEMS[m.id] || [];
-        const sub = todos.length ? `${todos.length} action items · ${m.host}` : m.host;
-        return `<button type="button" class="recent-tile" data-nav="#/meeting/${m.id}/${sumIdx}">
-          <span class="recent-tile-top">
-            <span class="recent-tile-ic is-summary">${kitIcon('sparkles', 16, 'tint-ai')}</span>
-            <span class="recent-tile-time">${esc(m.date)}</span>
+        const takeaway = (meetingNotes[m.id] && meetingNotes[m.id][0]) || 'Key decisions and follow-up actions captured.';
+        const todos = (MEETING_ACTION_ITEMS[m.id] || []).slice(0, 2);
+        const sub = todos.length ? `${(MEETING_ACTION_ITEMS[m.id] || []).length} action items · ${m.host}` : m.host;
+        return `<button type="button" class="recent-artifact-card" data-nav="#/meeting/${m.id}/${sumIdx}">
+          <span class="recent-well">
+            <span class="rw-stage">
+              <span class="rw-summary">
+                <span class="rw-sum-kicker">${kitIcon('sparkles', 10, 'tint-ai')}<span>AI summary</span></span>
+                <span class="rw-sum-text">${esc(takeaway)}</span>
+                <span class="rw-sum-checks">${todos.map((td) => `<span class="rw-sum-chk"><i class="rw-chk-box"></i><span>${esc(td.owner)} — ${esc(td.text)}</span></span>`).join('')}</span>
+              </span>
+            </span>
           </span>
-          <span class="recent-tile-body">
-            <span class="recent-tile-title">${esc(m.title)}</span>
-            <span class="recent-tile-sub"><span>${esc(sub)}</span><span class="recent-tile-chev" aria-hidden="true">${kitIcon('chevron.right', 11)}</span></span>
+          <span class="recent-cap">
+            <span class="recent-cap-top">
+              <span class="recent-cap-ai-ic">${kitIcon('sparkles', 13, 'tint-ai')}</span>
+              <span class="recent-cap-title">${esc(m.title)}</span>
+            </span>
+            <span class="recent-cap-sub"><span>${esc(sub)}</span><span class="recent-cap-chev" aria-hidden="true">${kitIcon('chevron.right', 11)}</span></span>
           </span>
         </button>`;
       }).join('');
     }
-    return files.slice(0, 3).map((f) => `<button type="button" class="recent-tile" data-nav="#/file/${f.id}">
-      <span class="recent-tile-top">
-        <span class="recent-tile-ic">${fileIcon(f.type, 28)}</span>
-        <span class="recent-tile-time">${esc(f.updated)}</span>
-      </span>
-      <span class="recent-tile-body">
-        <span class="recent-tile-title">${esc(f.name)}</span>
-        <span class="recent-tile-sub"><span>${esc(f.location)}</span><span class="recent-tile-chev" aria-hidden="true">${kitIcon('chevron.right', 11)}</span></span>
+    return files.slice(0, 3).map((f) => `<button type="button" class="recent-artifact-card" data-nav="#/file/${f.id}">
+      <span class="recent-well">${recentFileWellHtml(f)}</span>
+      <span class="recent-cap">
+        <span class="recent-cap-top">
+          ${fileIcon(f.type, 18)}
+          <span class="recent-cap-title">${esc(f.name)}</span>
+        </span>
+        <span class="recent-cap-sub"><span>${esc(f.location)} · ${esc(f.updated)}</span><span class="recent-cap-chev" aria-hidden="true">${kitIcon('chevron.right', 11)}</span></span>
       </span>
     </button>`).join('');
   }
@@ -1068,8 +1157,10 @@
     $$('[data-create-jump]', view).forEach((b) => {
       const on = b.dataset.createJump === createJumpFilter;
       b.setAttribute('aria-selected', String(on));
+      b.setAttribute('aria-pressed', String(on));
       b.classList.toggle('is-active', on);
     });
+    window.LiquidGlass?.syncSegmented?.($('.create-jump-seg', view));
     const more = $('#createJumpMore', view);
     if (more) {
       const href = createJumpMoreHref();
@@ -1084,8 +1175,8 @@
       ? skillPlaceholder(activeSkill)
       : (selectedTool === 'webpage'
         ? 'Describe the 3D scene, product, or interactive page to build…'
-        : 'Ask anything, describe what to create, or type / for skills…');
-    const shelfTabs = ['All', 'Marketing', 'Sales', 'Design', 'Product', 'Branding', 'Research'];
+        : 'Ask anything, type / for skills, or @ to add context…');
+    const shelfTabs = ['All', 'Marketing', 'Sales', 'Design', 'Product', 'Branding', 'Research', 'Engineering'];
     if (homeTab === 'Recent') homeTab = 'All';
     const chipsHtml = homeContextChipsHtml();
     const m = currentModelObj();
@@ -1101,7 +1192,7 @@
       </div>
 
       <div class="shortcuts" aria-label="Creation tools">
-        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type}" data-tool="${type}">${fileIcon(type, 18)}<span>${esc(label)}</span></button>`).join('')}
+        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type}" data-tool="${type}">${fileIcon(type, 20)}<span>${esc(label)}</span></button>`).join('')}
       </div>
 
       ${aiEnabled ? `<div class="prompt create-v-composer" id="homeComposer" data-glass="composer">
@@ -1109,9 +1200,9 @@
         <textarea id="promptInput" class="composer-textarea" rows="3" aria-label="Create" placeholder="${esc(placeholder)}">${esc(promptDraft)}</textarea>
         <div class="prompt-bar">
           <div class="prompt-left">
-            <button type="button" class="composer-icon-btn" id="attachBtn" aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add context">${kitIcon('paperclip', 17)}</button>
-            <button type="button" class="composer-icon-btn" data-template-picker aria-label="Templates" title="Templates">${kitIcon('uiwindow.split.2x1', 17)}</button>
-            <button type="button" class="composer-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 14)}<span>Skills</span></button>
+            <button type="button" class="composer-icon-btn composer-plus-btn" id="attachBtn" aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add files, meetings, or wikis (@)">${kitIcon('plus', 16)}</button>
+            <button type="button" class="composer-ghost-btn" data-template-picker aria-label="Templates" title="Browse templates">${kitIcon('square.grid.2x2', 14)}<span>Templates</span></button>
+            <button type="button" class="composer-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (type /)">${kitIcon('sparkles', 13.5)}<span>Skills</span></button>
           </div>
           <div class="prompt-right">
             <button type="button" class="model-picker-btn" id="modelPickerBtn" data-model-picker aria-haspopup="true" aria-expanded="false" title="Select AI model">
@@ -1140,7 +1231,7 @@
             </div>
             <div class="create-ed-foot">
               <div class="create-ed-copy">
-                <h3 class="create-ed-title">${esc(tpl[0])}</h3>
+                <h3 class="create-ed-title">${fileIcon(tpl[1], 18)}<span>${esc(tpl[0])}</span></h3>
                 <p class="create-ed-desc">${esc(tpl[3])}</p>
                 <span class="create-ed-meta">${esc(tpl[2])} · ${esc(TYPES[tpl[1]].label)}</span>
               </div>
@@ -1149,29 +1240,28 @@
           </article>`).join('')}
         </div>
 
-        <div class="page-subbar home-shelf-head">
-          <div class="page-tabs" role="tablist" aria-label="Template categories">
-            ${shelfTabs.map((tab) => `<button type="button" role="tab" class="page-tab" aria-selected="${homeTab === tab}" data-home-tab="${tab}">${tab}</button>`).join('')}
-          </div>
-          <div class="page-subbar-right shelf-head-right">
-            <div class="seg shelf-layout" data-glass="segmented" data-glass-key="home-layout" data-lg-key="home-layout" role="group" aria-label="Layout">
-              <button type="button" class="seg-icon-btn" data-home-layout="grid" aria-label="Grid view" aria-pressed="${homeLayout === 'grid'}" title="Grid view">${kitIcon('square.grid.2x2', 16)}</button>
-              <button type="button" class="seg-icon-btn" data-home-layout="list" aria-label="List view" aria-pressed="${homeLayout === 'list'}" title="List view">${kitIcon('list.bullet', 16)}</button>
+        <div class="home-tpl-head create-shelf-head">
+          <div class="home-tpl-left">
+            <div class="home-tpl-tabs" role="tablist" aria-label="Template categories">
+              ${shelfTabs.map((tab) => `<button type="button" role="tab" class="home-tpl-tab" aria-selected="${homeTab === tab}" data-home-tab="${tab}">${tab}</button>`).join('')}
             </div>
           </div>
         </div>
-        <div class="shelf-grid ${homeLayout}" id="homeShelfGrid">${homeShelfGridHtml()}</div>
+        <div class="shelf-grid grid" id="homeShelfGrid">${homeShelfGridHtml()}</div>
       </section>
 
       ${signedOut ? '' : `<section class="create-jump-sec" aria-label="Jump back in">
         <div class="section-title home-recents-head">
-          <div class="home-recents-left">
-            <h2 class="section-heading">Jump back in</h2>
-            <div class="home-recents-tabs" role="tablist" aria-label="Recent items filter">
-              ${jumpTabs.map(([key, lbl]) => `<button type="button" role="tab" class="home-recent-tab${activeJump === key ? ' is-active' : ''}" data-create-jump="${key}" aria-selected="${activeJump === key}">${lbl}</button>`).join('')}
+          <h2 class="section-heading">Jump back in</h2>
+          <div class="home-recents-right">
+            <div class="seg home-recents-seg create-jump-seg" data-glass="segmented" data-glass-key="create-jump" data-lg-key="create-jump" role="tablist" aria-label="Recent items filter">
+              ${jumpTabs.map(([key, lbl]) => {
+                const on = activeJump === key;
+                return `<button type="button" role="tab" class="home-seg-btn${on ? ' is-active' : ''}" data-create-jump="${key}" aria-selected="${on}" aria-pressed="${on}">${lbl}</button>`;
+              }).join('')}
             </div>
+            <a id="createJumpMore" class="apple-link" href="${createJumpMoreHref()}" data-nav="${createJumpMoreHref()}"><span>More</span>${kitIcon('chevron.right', 13)}</a>
           </div>
-          <a id="createJumpMore" class="apple-link" href="${createJumpMoreHref()}" data-nav="${createJumpMoreHref()}"><span>More</span>${kitIcon('chevron.right', 13)}</a>
         </div>
         <div class="create-jump-ledger" id="createJumpRow">${createJumpCardsHtml()}</div>
       </section>`}
@@ -1298,8 +1388,10 @@
     $$('[data-hub-mtab]', view).forEach((b) => {
       const on = b.dataset.hubMtab === hubMeetingTab;
       b.setAttribute('aria-selected', String(on));
+      b.setAttribute('aria-pressed', String(on));
       b.classList.toggle('is-active', on);
     });
+    window.LiquidGlass?.syncSegmented?.($('.hub-meetings-seg', view));
     const more = $('#hubMeetingsMore', view);
     if (more) {
       const href = hubMeetingTab === 'all' ? '#/meetings' : `#/meetings?tab=${hubMeetingTab}`;
@@ -1354,7 +1446,7 @@
 
   function pageHomeHub() {
     const activeSkill = homeSkillId ? getSkillById(homeSkillId) : null;
-    const placeholder = activeSkill ? skillPlaceholder(activeSkill) : 'Ask AI to find a file, recap a meeting, or create…';
+    const placeholder = activeSkill ? skillPlaceholder(activeSkill) : 'Ask AI to find a file, recap a meeting, or type @ for context…';
     const chipsHtml = homeContextChipsHtml();
     const m = currentModelObj();
     const mTabs = aiEnabled
@@ -1387,13 +1479,16 @@
       </section>` : `
       <section class="hub-meetings" aria-label="Recent meetings">
         <div class="section-title home-recents-head">
-          <div class="home-recents-left">
-            <h2 class="section-heading">Recent meetings</h2>
-            <div class="home-recents-tabs" role="tablist" aria-label="Meetings filter">
-              ${mTabs.map(([key, lbl]) => `<button type="button" role="tab" class="home-recent-tab${activeMTab === key ? ' is-active' : ''}" data-hub-mtab="${key}" aria-selected="${activeMTab === key}">${lbl}</button>`).join('')}
+          <h2 class="section-heading">Recent meetings</h2>
+          <div class="home-recents-right">
+            <div class="seg home-recents-seg hub-meetings-seg" data-glass="segmented" data-glass-key="hub-meetings" data-lg-key="hub-meetings" role="tablist" aria-label="Meetings filter">
+              ${mTabs.map(([key, lbl]) => {
+                const on = activeMTab === key;
+                return `<button type="button" role="tab" class="home-seg-btn${on ? ' is-active' : ''}" data-hub-mtab="${key}" aria-selected="${on}" aria-pressed="${on}">${lbl}</button>`;
+              }).join('')}
             </div>
+            <a id="hubMeetingsMore" class="apple-link" href="${activeMTab === 'all' ? '#/meetings' : `#/meetings?tab=${activeMTab}`}" data-nav="${activeMTab === 'all' ? '#/meetings' : `#/meetings?tab=${activeMTab}`}"><span>View all</span>${kitIcon('chevron.right', 13)}</a>
           </div>
-          <a id="hubMeetingsMore" class="apple-link" href="${activeMTab === 'all' ? '#/meetings' : `#/meetings?tab=${activeMTab}`}" data-nav="${activeMTab === 'all' ? '#/meetings' : `#/meetings?tab=${activeMTab}`}"><span>View all</span>${kitIcon('chevron.right', 13)}</a>
         </div>
         <div id="hubMeetingsHost">${hubMeetingsContentHtml()}</div>
       </section>
@@ -1404,8 +1499,8 @@
           <button type="button" class="apple-link" data-nav="#/files"><span>Open Drive</span>${kitIcon('chevron.right', 13)}</button>
         </div>
         <div class="page-subbar hub-files-bar">
-          <div class="page-tabs" role="tablist" aria-label="File filter">
-            ${fTabs.map(([key, lbl]) => `<button type="button" role="tab" class="page-tab" data-hub-ftab="${key}" aria-selected="${hubFileTab === key}">${lbl}</button>`).join('')}
+          <div class="home-tpl-tabs hub-file-tabs" role="tablist" aria-label="File filter">
+            ${fTabs.map(([key, lbl]) => `<button type="button" role="tab" class="home-tpl-tab" data-hub-ftab="${key}" aria-selected="${hubFileTab === key}">${lbl}</button>`).join('')}
           </div>
           <div class="page-subbar-right">
             <label class="page-search is-compact hub-file-search">
@@ -1427,15 +1522,7 @@
           <button type="button" class="apple-link" data-template-picker><span>All templates</span>${kitIcon('chevron.right', 13)}</button>
         </div>
         <div class="hub-tpl-row">
-          ${topTpls.map((tpl) => `<button type="button" class="template-card" data-template="${templateKey(tpl)}" aria-label="${esc(tpl[0])}">
-            <span class="template-thumb">
-              <img src="${tpl[4]}" alt="" draggable="false" />
-            </span>
-            <span class="template-caption">
-              <span class="template-title">${esc(tpl[0])}</span>
-              <span class="template-topic-tag">${esc(tpl[2])}</span>
-            </span>
-          </button>`).join('')}
+          ${topTpls.map(homeTemplateCardHtml).join('')}
         </div>
       </section>
 
@@ -1444,10 +1531,10 @@
         <div class="prompt hub-ai-bar" id="homeComposer" data-glass="composer">
           <div class="prompt-context hub-ctx-chips" id="homeContextChips"${chipsHtml ? '' : ' hidden'}>${chipsHtml}</div>
           <div class="hub-ai-row">
-            <button type="button" class="composer-icon-btn hub-attach-btn" id="attachBtn" aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add context">${kitIcon('paperclip', 16)}</button>
+            <button type="button" class="composer-icon-btn composer-plus-btn hub-attach-btn" id="attachBtn" aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add files, meetings, or wikis (@)">${kitIcon('plus', 16)}</button>
             <input id="promptInput" type="text" class="hub-ai-input" aria-label="Ask AI or create" placeholder="${esc(placeholder)}" value="${esc(promptDraft)}" autocomplete="off" />
             <div class="hub-ai-right">
-              <button type="button" class="composer-skill-btn hub-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 13)}<span>Skills</span></button>
+              <button type="button" class="composer-skill-btn hub-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (type /)">${kitIcon('sparkles', 13.5)}<span>Skills</span></button>
               <button type="button" class="model-picker-btn" id="modelPickerBtn" data-model-picker aria-haspopup="true" aria-expanded="false" title="Select AI model">
                 <span class="model-picker-label">${esc(m.label)}</span>
                 ${kitIcon('chevron.down', 12)}
@@ -1469,8 +1556,8 @@
       ? skillPlaceholder(activeSkill)
       : (selectedTool === 'webpage'
         ? 'Describe the 3D scene, product, or interactive page to build…'
-        : 'Ask anything, describe what to create, or type / for skills…');
-    const shelfTabs = ['All', 'Marketing', 'Sales', 'Design', 'Product', 'Branding', 'Research'];
+        : 'Ask anything, type / for skills, or @ to add context…');
+    const shelfTabs = ['All', 'Marketing', 'Sales', 'Design', 'Product', 'Branding', 'Research', 'Engineering'];
     if (homeTab === 'Recent') homeTab = 'All';
     const chipsHtml = homeContextChipsHtml();
     const m = currentModelObj();
@@ -1485,7 +1572,7 @@
       </div>
 
       <div class="shortcuts" aria-label="Creation tools">
-        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type && !isAsk}" data-tool="${type}">${fileIcon(type, 17)}<span>${esc(label)}</span></button>`).join('')}
+        ${HOME_SHORTCUTS.map(({ type, label }) => `<button type="button" class="type-pill creation-type" aria-pressed="${aiEnabled && selectedTool === type && !isAsk}" data-tool="${type}">${fileIcon(type, 20)}<span>${esc(label)}</span></button>`).join('')}
       </div>
 
       ${aiEnabled ? `<div class="prompt" id="homeComposer" data-glass="composer">
@@ -1493,9 +1580,9 @@
         <textarea id="promptInput" class="composer-textarea" rows="2" aria-label="${isAsk ? 'Ask your workspace' : 'Create'}" placeholder="${esc(placeholder)}">${esc(promptDraft)}</textarea>
         <div class="prompt-bar">
           <div class="prompt-left">
-            <button type="button" class="composer-icon-btn" id="attachBtn" aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add context">${kitIcon('paperclip', 17)}</button>
-            <button type="button" class="composer-icon-btn" data-template-picker aria-label="Templates" title="Templates">${kitIcon('uiwindow.split.2x1', 17)}</button>
-            <button type="button" class="composer-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (or type /)">${kitIcon('slider.horizontal.3', 14)}<span>Skills</span></button>
+            <button type="button" class="composer-icon-btn composer-plus-btn" id="attachBtn" aria-label="Add context" aria-haspopup="true" aria-expanded="false" title="Add files, meetings, or wikis (@)">${kitIcon('plus', 16)}</button>
+            <button type="button" class="composer-ghost-btn" data-template-picker aria-label="Templates" title="Browse templates">${kitIcon('square.grid.2x2', 14)}<span>Templates</span></button>
+            <button type="button" class="composer-skill-btn${homeSkillId ? ' is-active' : ''}" id="homeSkillsBtn" data-home-skills aria-haspopup="true" aria-expanded="false" title="AI Skills (type /)">${kitIcon('sparkles', 13.5)}<span>Skills</span></button>
           </div>
           <div class="prompt-right">
             <button type="button" class="model-picker-btn" id="modelPickerBtn" data-model-picker aria-haspopup="true" aria-expanded="false" title="Select AI model">
@@ -5303,6 +5390,9 @@
   function route() {
     const { parts, params } = parseHash();
     const [r, id] = parts;
+    const isHome = !r;
+    document.body.classList.toggle('is-home-surface', isHome);
+    app.classList.toggle('is-home-surface', isHome);
     app.classList.toggle('editor-mode', r === 'file');
     app.classList.remove('watch-mode');
     if (r !== 'watch') {
@@ -5615,6 +5705,22 @@
     syncUI();
   }
 
+  function openContextAttachPopover(anchor) {
+    const fileItems = signedOut ? [] : files.slice(0, 3).map((f) =>
+      `<button type="button" class="lg-menu-item ctx-pop-item" data-quick-ctx-file="${esc(f.id)}">${fileIcon(f.type, 17)}<span class="lg-menu-label"><span class="ctx-pop-name">${esc(f.name)}</span><span class="ctx-pop-sub">${esc(f.location)}</span></span></button>`
+    );
+    const meetItems = signedOut ? [] : meetings.slice(0, 2).map((m) =>
+      `<button type="button" class="lg-menu-item ctx-pop-item" data-quick-ctx-meeting="${esc(m.id)}">${fileIcon('video', 17)}<span class="lg-menu-label"><span class="ctx-pop-name">${esc(m.title)}</span><span class="ctx-pop-sub">${esc(m.date)}</span></span></button>`
+    );
+    const sections = [];
+    if (fileItems.length) sections.push(`<div class="ctx-pop-head">Recent files</div>${fileItems.join('')}`);
+    if (meetItems.length) sections.push(`<div class="ctx-pop-head">Recent meetings</div>${meetItems.join('')}`);
+    sections.push(`<div class="ctx-pop-sep"></div>`
+      + menuAction('Upload from computer', 'data-upload="context"', kitIcon('arrow.up.to.line', 16))
+      + menuAction('Browse all files', 'data-pick-source="file"', fileIcon('folder', 17)));
+    openPopover(anchor, `<div class="ctx-pop-wrap">${sections.join('')}</div>`);
+  }
+
   function bindPage() {
     const pi = $('#promptInput');
     if (pi) {
@@ -5630,6 +5736,10 @@
         send.classList.toggle('ready', !!pi.value.trim());
         send.disabled = !pi.value.trim();
         autoSize();
+        if (/(?:^|\s)@$/.test(pi.value)) {
+          const anchor = $('#attachBtn', view) || pi;
+          openContextAttachPopover(anchor);
+        }
         if (pi.value === '/') {
           const anchor = $('#homeSkillsBtn', view) || pi;
           openSkillPickerPopover(anchor, {
@@ -5641,7 +5751,11 @@
                 selectedTool = 'webpage';
                 promptMode = 'create';
               }
-              if (pi.value === '/') {
+              if (/(?:^|\s)@$/.test(pi.value)) {
+          const anchor = $('#attachBtn', view) || pi;
+          openContextAttachPopover(anchor);
+        }
+        if (pi.value === '/') {
                 pi.value = '';
                 promptDraft = '';
                 store.set('promptDraft', '');
@@ -6136,7 +6250,7 @@
       return;
     }
     if (t.id === 'refreshSuggest') {
-      suggestIdx = (suggestIdx + 1) % suggestionSets.length;
+      suggestIdx = (suggestIdx + 1) % HOME_PROMPT_STARTERS.length;
       const sug = $('#homeSuggestions', view);
       if (sug) sug.innerHTML = homeSuggestionsHtml();
       const b = $('#refreshSuggest');
@@ -6164,11 +6278,37 @@
       return;
     }
     if (t.id === 'attachBtn') {
-      openPopover(t, [
-        menuAction('Upload from computer', 'data-upload="context"', kitIcon('arrow.up.to.line', 17)),
-        menuAction('Add from Zoom Work', 'data-pick-source="file"', fileIcon('folder', 18)),
-        menuAction('Add meeting context', 'data-pick-source="meeting"', fileIcon('video', 18)),
-      ].join(''));
+      openContextAttachPopover(t);
+      return;
+    }
+    if (d.quickCtxFile) {
+      const f = files.find((x) => x.id === d.quickCtxFile);
+      if (f) {
+        const pi = $('#promptInput');
+        if (pi && /(?:^|\s)@$/.test(pi.value)) {
+          pi.value = pi.value.replace(/@$/, '');
+          promptDraft = pi.value;
+          store.set('promptDraft', promptDraft);
+        }
+        addSources([{ title: f.name, type: f.type, kind: 'file', id: f.id }]);
+      }
+      closePopover();
+      $('#promptInput')?.focus();
+      return;
+    }
+    if (d.quickCtxMeeting) {
+      const m = meetings.find((x) => x.id === d.quickCtxMeeting);
+      if (m) {
+        const pi = $('#promptInput');
+        if (pi && /(?:^|\s)@$/.test(pi.value)) {
+          pi.value = pi.value.replace(/@$/, '');
+          promptDraft = pi.value;
+          store.set('promptDraft', promptDraft);
+        }
+        addSources([{ title: m.title, type: 'video', kind: 'meeting', id: m.id }]);
+      }
+      closePopover();
+      $('#promptInput')?.focus();
       return;
     }
 
