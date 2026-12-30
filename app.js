@@ -1133,10 +1133,9 @@
 
         <div class="create-bento">
           <article class="create-bento-hero" data-template="${templateKey(heroTpl)}">
-            <div class="create-bento-art">
-              <img src="${heroTpl[4]}" alt="" draggable="false" />
-              <span class="create-bento-badge">${fileIcon(heroTpl[1], 20)}</span>
-            </div>
+            <img class="create-bento-img" src="${heroTpl[4]}" alt="" draggable="false" />
+            <span class="create-bento-scrim" aria-hidden="true"></span>
+            <span class="create-bento-badge">${fileIcon(heroTpl[1], 20)}</span>
             <div class="create-bento-foot">
               <div class="create-bento-copy">
                 <span class="create-bento-kicker">${esc(heroTpl[2])} · ${esc(TYPES[heroTpl[1]].label)}</span>
@@ -1254,7 +1253,7 @@
         <div class="hub-feat-stage" data-nav="#/meeting/${feat.id}/${featRecIdx}">
           <img class="rec-cover" src="${esc(MEETING_COVERS[feat.id] || 'assets/covers/cover-midnight.jpg')}" alt="" draggable="false" />
           <span class="rec-scrim"></span>
-          <div class="rec-wave" aria-hidden="true">${WAVE_BARS.slice(0, 24).map((h) => `<span style="height:${Math.max(18, Math.round(h * 0.5))}%"></span>`).join('')}</div>
+          <div class="hub-wave" aria-hidden="true">${WAVE_BARS.slice(0, 32).map((h) => `<span style="height:${Math.max(4, Math.min(16, Math.round(h * 0.2)))}px"></span>`).join('')}</div>
           <span class="hub-play-disc">${kitIcon('play.fill', 15)}</span>
           <div class="hub-stage-foot">
             <div class="hub-stage-copy">
