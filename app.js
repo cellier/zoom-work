@@ -945,7 +945,13 @@
       </div>`;
     }
     if (f.type === 'sheets' || f.type === 'table') {
-      const rows = (c.cells && c.cells.length) ? c.cells.slice(0, 4) : [['Item', 'Q1', 'Q2'], ['Core', '$420K', '$510K'], ['Growth', '$180K', '$240K'], ['Total', '$600K', '$750K']];
+      let rows = [['Item', 'Q1', 'Q2'], ['Core', '$420K', '$510K'], ['Growth', '$180K', '$240K'], ['Total', '$600K', '$750K']];
+      if (Array.isArray(c.cells) && c.cells.length) {
+        rows = c.cells.slice(0, 4);
+      } else if (c.cells && typeof c.cells === 'object' && Object.keys(c.cells).length) {
+        const evalMap = window.PiHarness?.evalSheet ? window.PiHarness.evalSheet(c.cells) : {};
+        rows = [1, 2, 3, 4].map((r) => ['A', 'B', 'C'].map((col) => evalMap[col + r]?.display ?? c.cells[col + r] ?? ''));
+      }
       return `<div class="rw-stage">
         <div class="rw-sheet">
           ${rows.map((r, idx) => `<div class="rw-sheet-row${idx === 0 ? ' is-head' : ''}">${r.slice(0, 3).map((v) => `<span>${esc(String(v ?? ''))}</span>`).join('')}</div>`).join('')}
@@ -961,7 +967,7 @@
     if (f.type === 'webpage') {
       return `<div class="rw-stage">
         <div class="rw-web">
-          <div class="rw-web-bar"><span></span><span></span><span></span><em>zoom.work/${esc(f.id)}</em></div>
+          <div class="rw-web-bar">${kitIcon('globe', 9)}<em>zoom.work/${esc(f.id)}</em></div>
           <div class="rw-web-hero"><img src="assets/covers/cover-spatial.jpg" alt="" draggable="false" /></div>
         </div>
       </div>`;
